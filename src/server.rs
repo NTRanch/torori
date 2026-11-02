@@ -384,10 +384,11 @@ enum ToolContract {
                 "cleanup": {"type": "boolean"}
             }, "required": ["asset_id", "base"]}))]
     CompAssemble,
-    #[doc = "Recompute a stored asset's §5.3 QC record, verify §5.2 manifest completeness, report golden deltas when a golden exists."]
-    #[tool(name = "torori_voice_qc", group = "voice", timeout = 30, annotations = READ,
+    #[doc = "Recompute a stored asset's §5.3 QC record, verify §5.2 manifest completeness, report golden deltas when a golden exists. Adds Tier 2 drift alarm (alarm-only, unverified) and, with source_text, Tier 1 ASR WER (provisional bars)."]
+    #[tool(name = "torori_voice_qc", group = "voice", timeout = 180, annotations = READ,
         schema = json!({"type": "object", "properties": {
-                "asset_id": {"type": "string"}
+                "asset_id": {"type": "string"},
+                "source_text": {"type": "string"}
             }, "required": ["asset_id"]}))]
     VoiceQc,
     #[doc = "Convert text to a viseme-track/1 parameter track (TalkingHead LipsyncEn port: NRL 7948 letter-to-sound rules to the 15 Oculus viseme codes, relative timeline scaled onto real word timing). Timing is explicit: word_times (engine) or total_duration_ms (estimated allocation); untimed text refuses by name (GAP-TS: the Qwen3-TTS driver reports no word timestamps). Language 'en' only; other codes refuse by name."]
@@ -537,7 +538,7 @@ pub fn dispatch(state: &mut TororiState, name: &str, args: &Value) -> Result<Val
         "torori_pair_list" => state.bundles.pair_list(args),
         "torori_voice_list" => state.voices.list(args),
         "torori_voice_generate" => crate::voice::generate(&state.paths, &state.voices, args),
-        "torori_voice_qc" => crate::voice::voice_qc(&state.paths, args),
+        "torori_voice_qc" => crate::voice::voice_qc(&state.paths, &state.voices, args),
         "torori_lipsync_timeline" => crate::lipsync::lipsync_timeline(args),
         "torori_sfx_render" => crate::sfx::render(&state.paths, args),
         "torori_comp_assemble" => crate::comp::assemble(&state.paths, &state.library, args),
