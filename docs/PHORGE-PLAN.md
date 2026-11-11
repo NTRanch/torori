@@ -30,7 +30,7 @@ code: there is no playback path.
 | Fact | Basis |
 |---|---|
 | Roadmap boxes: 22 done / 2 open — the open two are Owner ear-grading of voice takes and the voice-identity registry | seen |
-| README states a 114-entry catalogue; the **deployed** server's status probe this session reported 0 catalogue entries and 0 voice identities | seen vs session — **surfaces disagree** |
+| README states a 114-entry catalogue; the **deployed** server's status probe this session reported 0 catalogue entries and 0 voice identities | seen vs session. **Ruled: the README and data are right** — `data/catalogue/entries.ron` holds 114 entries (counted at the gate); the deployed server returning 0 is a catalogue-loading defect |
 | Lanes at probe: DSP effects available; composition route available; TTS lane `qwen_tts` unconfigured | session |
 
 ## How the studio template applies
@@ -49,8 +49,11 @@ fathom's audio tools are on the deployed server.
 
 ## Modules
 
-- **T1 — Reconcile catalogue**: why the deployed server reports 0
-  of a stated 114. Evidence first.
+- **T1 — Fix: catalogue loading on the deployed server.** Data and
+  README stand (114 entries); the server reports 0. Reproduce, find
+  where the load fails (path, embed, or parse), fix curatively. Gate:
+  the status probe reports 114 and a test fails if the count and the
+  data file ever disagree.
 - **T2 — Voice route ruling request**, with licence posture per engine.
 - **T3 — Cue-table format**, gate: event-to-frame error ≤ 1 frame
   at 60 Hz, measured from files.
