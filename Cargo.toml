@@ -23,3 +23,7 @@ tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "proce
 
 [profile.release]
 lto = true
+
+[[bench]]
+name = "hot_paths"
+harness = false
