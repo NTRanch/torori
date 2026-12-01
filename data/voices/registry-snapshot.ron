@@ -2,39 +2,39 @@ VoiceRegistrySnapshot(
     identities: [
         VoiceIdentityState(
             identity: "voice.alma",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.cordelia",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.kaisa",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.katya",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.lana",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.lux",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.manon",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.maren",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.piper",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.prima",
@@ -42,23 +42,23 @@ VoiceRegistrySnapshot(
         ),
         VoiceIdentityState(
             identity: "voice.sadie",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.sloane",
-            lock_state: Anchored,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.umbra",
-            lock_state: Anchored,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.valentina",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.vivienne",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.wrenna",
@@ -66,15 +66,15 @@ VoiceRegistrySnapshot(
         ),
         VoiceIdentityState(
             identity: "voice.yui",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.yuna",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
             identity: "voice.zuzana",
-            lock_state: Designed,
+            lock_state: EarAdmitted,
         ),
     ],
 )
