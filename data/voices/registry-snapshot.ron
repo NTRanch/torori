@@ -53,6 +53,10 @@ VoiceRegistrySnapshot(
             lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
+            identity: "voice.solenne",
+            lock_state: EarAdmitted,
+        ),
+        VoiceIdentityState(
             identity: "voice.umbra",
             lock_state: EarAdmitted,
         ),

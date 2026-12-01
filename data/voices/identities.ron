@@ -131,6 +131,16 @@
             lock_state: EarAdmitted,
         ),
         (
+            identity_ref: "voice.solenne",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/solenne.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/solenne/audio/qwen/manifest.json",
+            ),
+            locked_reference: Some("girl-voices-20261126/locks/solenne/audio/qwen/solenne-voice-1.wav#sha256=c3423719f25fb2b1afb6436db84e6d996f3a72069d14462d0c989b6ce0cabb2b"),
+            accent_profile_ref: None,
+            lock_state: EarAdmitted,
+        ),
+        (
             identity_ref: "voice.umbra",
             construction: VoiceDesign(
                 record_ref: "data/voices/records/umbra.json",
