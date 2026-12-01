@@ -31,6 +31,7 @@ pub mod sfx;
 pub mod state;
 pub mod util;
 pub mod voice;
+pub mod voice_record;
 
 /// The server's runtime state: filesystem roots plus the loaded
 /// stores. Held behind a mutex by the server (calls are

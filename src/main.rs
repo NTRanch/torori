@@ -214,10 +214,84 @@ fn backfill_verb(args: &[String]) -> ExitCode {
     }
 }
 
+/// Maintenance verb: `torori ingest-voice-records --records
+/// <dir> --packs-root <dir> --out <dir>` — validate the
+/// `voice-record/1` records in <dir>, re-hash every cited
+/// artefact under the packs root (fail-closed), and write the
+/// VoiceIdentity registry (`identities.ron`), the records
+/// index, and the torogao-author seam snapshot into <out>.
+/// Prints the report as JSON; the records and packs are never
+/// modified.
+fn ingest_voice_records_verb(args: &[String]) -> ExitCode {
+    let mut records: Option<PathBuf> = None;
+    let mut packs_root: Option<PathBuf> = None;
+    let mut out: Option<PathBuf> = None;
+    let mut argv = args.iter();
+    while let Some(arg) = argv.next() {
+        match arg.as_str() {
+            "--records" => records = argv.next().map(PathBuf::from),
+            "--packs-root" => packs_root = argv.next().map(PathBuf::from),
+            "--out" => out = argv.next().map(PathBuf::from),
+            _ => {}
+        }
+    }
+    let (Some(records), Some(packs_root), Some(out)) = (records, packs_root, out) else {
+        eprintln!(
+            "torori ingest-voice-records: --records <dir>, --packs-root <dir> and --out <dir> are all required"
+        );
+        return ExitCode::FAILURE;
+    };
+    let outcome = match torori::voice_record::ingest(&records, Some(&packs_root)) {
+        Ok(outcome) => outcome,
+        Err(e) => {
+            eprintln!("torori ingest-voice-records: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let registry_ron = match outcome.registry.to_ron() {
+        Ok(text) => text,
+        Err(e) => {
+            eprintln!("torori ingest-voice-records: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Err(e) = std::fs::create_dir_all(&out) {
+        eprintln!(
+            "torori ingest-voice-records: cannot create {}: {e}",
+            out.display()
+        );
+        return ExitCode::FAILURE;
+    }
+    let writes = [
+        ("identities.ron", registry_ron),
+        ("records-index.json", outcome.index_json.clone()),
+        ("registry-snapshot.ron", outcome.snapshot_ron.clone()),
+    ];
+    for (name, text) in &writes {
+        if let Err(e) = std::fs::write(out.join(name), text) {
+            eprintln!("torori ingest-voice-records: cannot write {name}: {e}");
+            return ExitCode::FAILURE;
+        }
+    }
+    let report = serde_json::json!({
+        "ingested": outcome.records.len(),
+        "identities": outcome.records.iter().map(|r| serde_json::json!({
+            "identity_ref": r.identity_ref,
+            "lock_state": r.lock_state.as_str(),
+            "freeze_sha256": r.freeze_sha256,
+        })).collect::<Vec<_>>(),
+    });
+    println!("{report}");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("backfill-voice-pack") {
         return backfill_verb(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("ingest-voice-records") {
+        return ingest_voice_records_verb(&args[1..]);
     }
     let profile = match resolve_launch_profile(&args) {
         Ok(profile) => profile,

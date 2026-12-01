@@ -207,6 +207,17 @@ impl VoiceRegistry {
         Ok(())
     }
 
+    /// Serialize the registry in the shipped RON form (the
+    /// mirror of [`VoiceRegistry::load`]): used by the
+    /// voice-record ingest verb to write `identities.ron`.
+    pub fn to_ron(&self) -> TororiResult<String> {
+        let file = RegistryFile {
+            identities: self.identities.clone(),
+        };
+        ron::ser::to_string_pretty(&file, ron::ser::PrettyConfig::new())
+            .map_err(|e| TororiError::new("io", format!("voice registry serialize: {e}")))
+    }
+
     pub fn get(&self, identity_ref: &str) -> TororiResult<&VoiceIdentity> {
         self.identities
             .iter()
