@@ -101,6 +101,16 @@
             lock_state: EarAdmitted,
         ),
         (
+            identity_ref: "voice.sable",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/sable.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/sable/audio/qwen/manifest.json",
+            ),
+            locked_reference: Some("girl-voices-20261126/locks/sable/audio/qwen/sable-voice-1.wav#sha256=81b63c00c8443a8d256a2cbc4f43eab36a329cba66978e608b11be3b3f4d1c1a"),
+            accent_profile_ref: None,
+            lock_state: EarAdmitted,
+        ),
+        (
             identity_ref: "voice.sadie",
             construction: VoiceDesign(
                 record_ref: "data/voices/records/sadie.json",

@@ -41,6 +41,10 @@ VoiceRegistrySnapshot(
             lock_state: EarAdmitted,
         ),
         VoiceIdentityState(
+            identity: "voice.sable",
+            lock_state: EarAdmitted,
+        ),
+        VoiceIdentityState(
             identity: "voice.sadie",
             lock_state: EarAdmitted,
         ),
