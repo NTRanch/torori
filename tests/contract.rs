@@ -221,6 +221,140 @@ fn notification_is_dropped_unexecuted_and_session_continues() {
     assert!(resp["result"]["tools"].is_array());
 }
 
+/// F11 regression gate (2026-12-01): a client that sends a slow
+/// WRITE-class call and immediately closes stdin (EOF after send —
+/// the estate's own probe pattern) must still receive that call's
+/// response. Confirmed mechanism: the guard shut the SDK duplex
+/// down the moment stdin hit EOF; rmcp's serve loop treats that
+/// transport EOF as `QuitReason::Closed` and drains in-flight
+/// responses under a 5 s timeout (rmcp 3.8 `service.rs`), so a
+/// handler still running after 5 s has its response dropped and
+/// its async future cancelled — while torori's handler work runs
+/// on `spawn_blocking`, detached from that cancellation, so it
+/// completes silently on disk: `torori_comp_assemble` wrote
+/// comp.wav + manifest.ron and the caller never heard back (3/3
+/// in validation lane V3; a 1 s comp measured 15-17 s end-to-end
+/// in a contended debug build). Fast calls and error paths finish
+/// inside the drain window, which is why only the slow happy path
+/// lost its response — and why this fixture uses a 4 s comp: it
+/// must still be running well past 5 s on the unfixed code for
+/// the control to trip.
+#[test]
+fn stdin_eof_after_slow_comp_call_still_delivers_the_response() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::sync::mpsc;
+    use torori::audio::{WavData, encode_wav};
+
+    let n = SEQ.fetch_add(1, Ordering::SeqCst);
+    let root = std::env::temp_dir().join(format!("torori-contract-eof-{}-{n}", std::process::id()));
+    let data = format!("{}/data", env!("CARGO_MANIFEST_DIR"));
+    // A 4 s voice-like base tone on disk (file base + sfx layer:
+    // the lawful comp shape, no library fixture needed). Length
+    // is the lever: the cleanup + gate chain must keep the
+    // handler in flight past rmcp's 5 s EOF drain (see above).
+    let tone: Vec<f32> = (0..192_000)
+        .map(|i| 0.3 * (2.0 * std::f64::consts::PI * 210.0 * i as f64 / 48_000.0).sin() as f32)
+        .collect();
+    let voice = root.join("voice.wav");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(
+        &voice,
+        encode_wav(&WavData {
+            sample_rate: 48_000,
+            channels: 1,
+            samples: tone,
+        }),
+    )
+    .unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_torori"))
+        .args(["--data", &data, "--root", root.to_str().unwrap()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn torori");
+    let mut stdin = child.stdin.take().unwrap();
+    let stdout = BufReader::new(child.stdout.take().unwrap());
+    let (tx, rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for line in stdout.lines() {
+            match line {
+                Ok(l) => {
+                    if tx.send(l).is_err() {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    let send = |stdin: &mut ChildStdin, frame: &Value| {
+        writeln!(stdin, "{}", serde_json::to_string(frame).unwrap()).unwrap();
+        stdin.flush().unwrap();
+    };
+    let mut params = json!({"name": "torori_comp_assemble", "arguments": {
+        "asset_id": "comp.eof",
+        "base": {"kind": "file", "path": voice.to_str().unwrap()},
+        "layers": [{"kind": "sfx", "instrument": "room_tone", "seed": 4,
+                    "duration_sec": 4.0, "gain_db": -20.0}],
+        "cleanup": true
+    }});
+    params
+        .as_object_mut()
+        .unwrap()
+        .insert("_meta".into(), meta());
+    send(
+        &mut stdin,
+        &json!({"id": 1, "jsonrpc": "2.0", "method": "server/discover", "params": {"_meta": meta()}}),
+    );
+    send(
+        &mut stdin,
+        &json!({"id": 2, "jsonrpc": "2.0", "method": "tools/call", "params": params}),
+    );
+    // The defect's trigger: stdin EOF while the comp is in flight.
+    drop(stdin);
+
+    let deadline = Duration::from_secs(300);
+    let mut comp_resp: Option<Value> = None;
+    while comp_resp.is_none() {
+        let line = rx
+            .recv_timeout(deadline)
+            .expect("comp response must arrive even after stdin EOF (F11)");
+        let frame: Value = serde_json::from_str(line.trim()).expect("JSON frame");
+        if frame["id"] == json!(2) {
+            comp_resp = Some(frame);
+        }
+    }
+    let resp = comp_resp.unwrap();
+    assert_ne!(resp["result"]["isError"], true, "comp call: {resp}");
+    let text = resp["result"]["content"][0]["text"].as_str().unwrap();
+    let payload: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(payload["asset_id"], "comp.eof", "payload: {payload}");
+    assert!(
+        root.join("assets/comp.eof/comp.wav").exists(),
+        "comp.wav written under the state root"
+    );
+    // After the drained response, the server exits cleanly on EOF.
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait().unwrap() {
+            Some(status) => {
+                assert!(status.success(), "clean exit after EOF drain: {status}");
+                break;
+            }
+            None => {
+                assert!(
+                    start.elapsed() < Duration::from_secs(30),
+                    "server must exit after stdin EOF once responses drain"
+                );
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn oversized_line_is_refused_not_fatal() {
     let mut s = spawn();

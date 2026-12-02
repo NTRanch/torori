@@ -46,6 +46,14 @@ pub const MODERN_VERSION: &str = "2026-07-28";
 /// Maximum bytes in one JSON-RPC line (the fleet guard's bound).
 const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
 
+/// How long the guard waits, at stdin EOF, for forwarded requests
+/// still in flight to be answered before it shuts the duplex down
+/// and lets EOF reach the SDK. Sized to cover the longest
+/// documented per-tool timeout (900 s, `torori_voice_generate`)
+/// plus margin; the bound exists so a dead SDK can never wedge
+/// process exit forever.
+const EOF_DRAIN_TIMEOUT_SECS: u64 = 960;
+
 const PARSE_ERROR: i32 = -32700;
 const INVALID_REQUEST: i32 = -32600;
 const METHOD_NOT_FOUND: i32 = -32601;
@@ -91,17 +99,28 @@ impl Ordering {
     }
 
     async fn wait_drained(&self) {
-        let deadline = std::time::Duration::from_secs(5);
-        let _ = tokio::time::timeout(deadline, async {
-            loop {
-                let notified = self.drained.notified();
-                if self.outstanding.lock().await.is_empty() {
-                    return;
-                }
-                notified.await;
+        self.wait_drained_for(std::time::Duration::from_secs(5))
+            .await;
+    }
+
+    /// Wait until every forwarded request has been answered (the
+    /// pump marks an id complete as it writes that response to
+    /// stdout), or the deadline passes; returns whether the queue
+    /// drained. Polls on a short cadence as well as on the drain
+    /// notification, so a notification that races waiter
+    /// registration can never stretch the wait to the deadline.
+    async fn wait_drained_for(&self, deadline: std::time::Duration) -> bool {
+        let start = tokio::time::Instant::now();
+        loop {
+            if self.outstanding.lock().await.is_empty() {
+                return true;
             }
-        })
-        .await;
+            if start.elapsed() >= deadline {
+                return false;
+            }
+            let notified = self.drained.notified();
+            let _ = tokio::time::timeout(std::time::Duration::from_millis(50), notified).await;
+        }
     }
 }
 
@@ -291,10 +310,11 @@ async fn next_line<R: AsyncBufRead + Unpin>(reader: &mut R) -> std::io::Result<L
     }
 }
 
-/// Run the guard until stdin reaches EOF, then shut the duplex
-/// write side down: a split write half signals end-of-input to the
-/// SDK service only through an explicit shutdown, never by being
-/// dropped (both halves share ownership of the stream).
+/// Run the guard until stdin reaches EOF, drain every forwarded
+/// request still in flight, then shut the duplex write side down:
+/// a split write half signals end-of-input to the SDK service only
+/// through an explicit shutdown, never by being dropped (both
+/// halves share ownership of the stream).
 pub async fn run(
     stdin: Stdin,
     mut to_server: WriteHalf<DuplexStream>,
@@ -302,6 +322,23 @@ pub async fn run(
     ordering: Arc<Ordering>,
 ) -> std::io::Result<()> {
     let result = forward_loop(stdin, &mut to_server, &stdout, &ordering).await;
+    // EOF is not a cancellation. A client may close its write side
+    // right after sending (the estate's own probe pattern: frames
+    // in, stdin EOF, responses read from stdout) while a slow
+    // WRITE-class handler is still running in the SDK —
+    // `torori_comp_assemble` is the measured case (F11,
+    // 2026-12-01: a 1 s comp took ~17 s in a contended debug
+    // build; its error path, answering in milliseconds, always
+    // survived). Shutting the duplex down at EOF propagates that
+    // EOF into the SDK transport, which discards the in-flight
+    // response; the handler itself runs on `spawn_blocking`, so
+    // its work still completes and its artefacts land on disk —
+    // the caller sees a successful execution whose response never
+    // arrives. Drain first: every forwarded request gets its
+    // documented chance to answer before the SDK sees EOF.
+    ordering
+        .wait_drained_for(std::time::Duration::from_secs(EOF_DRAIN_TIMEOUT_SECS))
+        .await;
     let _ = to_server.shutdown().await;
     result
 }
