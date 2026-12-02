@@ -1,0 +1,383 @@
+{
+  "$defs": {
+    "ladder_state": {
+      "description": "The expression-ladder vocabulary of record (local-nsfw-face-states SKILL.md \u00a73 + references/FACE-STATES.md). Mapping: neutral=F-01, hanme=F-02, iki-kake-even=F-03, iki-kake-uneven=F-04, ahegao=F-05 (ahegao peak), torogao=F-06, ahetoro=F-07, mesugao=F-08, pleading=F-09, fucked-silly=F-10, crying=F-11, scared=F-12, trance-spiral=F-13, trance-vacant=F-14, corpus-peak=F-15, defiance=F-16, compelled-shock=F-17, gagging=F-18. iki-gao and iki-kake are the family ids named in the SKILL.md taxonomy and PLAN \u00a75 (iki-gao has no separate F-code; iki-kake spans F-03/F-04) and are valid grade ids per PLAN \u00a75's own example runs (SX-03: iki-gao / iki-kake / ahegao / ahetoro). Order in this enum is ladder order for grade runs between family states; iki-kake-even/uneven sit at the iki-kake rung. Nothing outside this list is a ladder state.",
+      "enum": [
+        "neutral",
+        "hanme",
+        "iki-gao",
+        "iki-kake",
+        "iki-kake-even",
+        "iki-kake-uneven",
+        "ahegao",
+        "torogao",
+        "ahetoro",
+        "mesugao",
+        "pleading",
+        "fucked-silly",
+        "crying",
+        "scared",
+        "trance-spiral",
+        "trance-vacant",
+        "corpus-peak",
+        "defiance",
+        "compelled-shock",
+        "gagging"
+      ],
+      "type": "string"
+    },
+    "range": {
+      "additionalProperties": false,
+      "description": "A target band; the validator cross-checks min <= max.",
+      "properties": {
+        "max": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "type": "object"
+    },
+    "unit_range": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "min": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Field-strict schema on the voice-record/1 discipline: canonical JSON (sorted keys, compact separators, no trailing newline; non-canonical bytes refuse), freeze hash carried in the document. The freeze hash is the sha256 of the canonical bytes of the document with the freeze_hash field removed (a document cannot hash its own hash field; voice-record/1 keeps its freeze hash in an external index, sfx-spec/1 carries its own, so the field is excluded from its own preimage \u2014 the one documented deviation). All objects are closed (additionalProperties: false). The grade ladder vocabulary is the estate expression ladder of record (local-nsfw-face-states SKILL.md + references/FACE-STATES.md F-01..F-18); no state id outside that vocabulary is valid.",
+  "properties": {
+    "analysis_sources": {
+      "description": "Analysis sources the characterisation was derived from (PLAN \u00a74.2). Clean-room specs cite at least one source, or exactly one none-parametric entry for purely parametric specs with no corpus characterisation.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Id only. Corpus audio itself never leaves the analysis tree and is never cited by path into a shipped record (PLAN \u00a74.1).",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "game-corpus",
+              "video-corpus",
+              "kama-programme",
+              "ache-canon",
+              "estate-records",
+              "none-parametric"
+            ],
+            "type": "string"
+          },
+          "screen": {
+            "description": "\u00a73 screen state. Corpus kinds must be 'cleared' (validator cross-check); ambiguity fails closed, so there is no 'undetermined' value here \u2014 an undetermined source cannot ground a spec.",
+            "enum": [
+              "cleared",
+              "not-applicable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "screen"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "category": {
+      "description": "Programme taxonomy, PLAN.md \u00a72. Nothing outside SX-01..SX-14 exists.",
+      "enum": [
+        "SX-01",
+        "SX-02",
+        "SX-03",
+        "SX-04",
+        "SX-05",
+        "SX-06",
+        "SX-07",
+        "SX-08",
+        "SX-09",
+        "SX-10",
+        "SX-11",
+        "SX-12",
+        "SX-13",
+        "SX-14"
+      ],
+      "type": "string"
+    },
+    "demand": {
+      "additionalProperties": false,
+      "description": "Demand citations: which matrix cells this spec satisfies. At least one of the three lists must be non-empty (validator cross-check) \u2014 a spec with no demand is invention, and the programme fills no gap by invention (PLAN \u00a72).",
+      "properties": {
+        "girls": {
+          "description": "Cast names whose kink canon demands this category (PLAN \u00a72 matrix column 1). Names are citations, not a closed enum \u2014 canon grows by Owner ruling.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "positions": {
+          "description": "Kama position-catalogue citations (ids or names as cited in Lane A).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scene_types": {
+          "description": "Scene-type citations from the \u00a73-screened corpora.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "girls",
+        "positions",
+        "scene_types"
+      ],
+      "type": "object"
+    },
+    "duration_target_s": {
+      "description": "Target rendered duration. Required for one-shot (validator cross-check).",
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "envelope_targets": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_ms": {
+          "$ref": "#/$defs/range"
+        },
+        "decay_ms": {
+          "$ref": "#/$defs/range"
+        },
+        "peak_dbfs": {
+          "$ref": "#/$defs/range",
+          "description": "Peak target band in dBFS; the band's max must leave the media-QA sfx preset's -1 dBTP ceiling reachable (validator warns above -1.0)."
+        },
+        "sustain_level": {
+          "$ref": "#/$defs/unit_range",
+          "description": "Sustain level as a fraction of peak (0..1); ~0 for pure transients."
+        },
+        "tail_ms": {
+          "$ref": "#/$defs/range",
+          "description": "Defined tail after the event body (PLAN \u00a76: one-shots carry a defined tail)."
+        }
+      },
+      "required": [
+        "attack_ms",
+        "decay_ms",
+        "sustain_level",
+        "tail_ms",
+        "peak_dbfs"
+      ],
+      "type": "object"
+    },
+    "form": {
+      "description": "PLAN \u00a72/\u00a74.2: SX-02/SX-05 demand is loop-shaped; SX-04/SX-06 are event one-shots, never loops (cross-checked by the validator).",
+      "enum": [
+        "loop",
+        "one-shot"
+      ],
+      "type": "string"
+    },
+    "format": {
+      "const": "sfx-spec/1"
+    },
+    "freeze_hash": {
+      "description": "sha256 of the canonical bytes of this document with this field removed. The validator recomputes it; a mismatch refuses.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "grade_ladder": {
+      "additionalProperties": false,
+      "properties": {
+        "expression_coupled": {
+          "description": "PLAN \u00a75: coupled = SX-02, SX-03, SX-04, SX-06; partial = SX-05, SX-11, SX-13 (either value, states optional); independent = SX-01, SX-07, SX-08, SX-09, SX-10, SX-12, SX-14 (must be false, states empty). The validator cross-checks the category against this table.",
+          "type": "boolean"
+        },
+        "states": {
+          "description": "A named run of ladder states in ladder order (validator cross-checks order, distinctness, and the per-category coupling rules). Empty only when expression_coupled is false.",
+          "items": {
+            "$ref": "#/$defs/ladder_state"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "expression_coupled",
+        "states"
+      ],
+      "type": "object"
+    },
+    "loop_period_s": {
+      "description": "Loop period for sample-accurate looping. Required for loop, forbidden for one-shot (validator cross-check).",
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "provenance": {
+      "additionalProperties": false,
+      "description": "Provenance block (PLAN \u00a74.5/\u00a76). Cross-field law: tier clean_room_synthesis iff type synthesis; external-licence implies shipping_mode composition-only.",
+      "properties": {
+        "evidence_path": {
+          "description": "Path to the licence/provenance evidence artefact. Required (non-null) for external-licence (validator cross-check).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence_id": {
+          "description": "Required (non-null) iff type is external-licence (validator cross-check); names the licence record in the Lane B \u00a78 register.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recipe": {
+          "description": "Synthesis recipe / instrument id. Required (non-null) iff type is synthesis (validator cross-check).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seed": {
+          "description": "Recipe seed for the deterministic twin-run discipline. Required (non-null) iff type is synthesis (validator cross-check).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "type": {
+          "enum": [
+            "estate-produced",
+            "external-licence",
+            "synthesis"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "licence_id",
+        "evidence_path",
+        "recipe",
+        "seed"
+      ],
+      "type": "object"
+    },
+    "shipping_mode": {
+      "description": "PLAN \u00a73/\u00a76 format consequence: every externally sourced holding is composition-only; standalone is estate-produced or clean-room synthesis only (validator cross-checks provenance).",
+      "enum": [
+        "standalone",
+        "composition-only"
+      ],
+      "type": "string"
+    },
+    "spec_id": {
+      "description": "Stable id, category-prefixed, e.g. sx03-body-impact-thrust.",
+      "pattern": "^sx(0[1-9]|1[0-4])-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "spectral_targets": {
+      "additionalProperties": false,
+      "properties": {
+        "bands": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "band_hz": {
+                "items": false,
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "energy_fraction": {
+                "$ref": "#/$defs/unit_range",
+                "description": "Share of total band energy in this band, as characterised (PLAN \u00a74.1 numbers-and-words statistics)."
+              }
+            },
+            "required": [
+              "band_hz",
+              "energy_fraction"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "centroid_hz": {
+          "$ref": "#/$defs/range"
+        },
+        "rolloff_hz": {
+          "$ref": "#/$defs/range"
+        }
+      },
+      "required": [
+        "centroid_hz",
+        "bands"
+      ],
+      "type": "object"
+    },
+    "tier": {
+      "description": "PLAN \u00a73 two tiers.",
+      "enum": [
+        "source_of_truth",
+        "clean_room_synthesis"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "spec_id",
+    "category",
+    "form",
+    "envelope_targets",
+    "spectral_targets",
+    "grade_ladder",
+    "tier",
+    "shipping_mode",
+    "demand",
+    "analysis_sources",
+    "provenance",
+    "freeze_hash"
+  ],
+  "title": "sfx-spec/1 \u2014 clean-room SFX specification (Sex SFX Library programme, PLAN.md \u00a7\u00a74-6)",
+  "type": "object"
+}
