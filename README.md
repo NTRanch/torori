@@ -1,7 +1,16 @@
+<p align="center">
+  <img src="docs/hero-torori-wrenna.png" alt="Torori — Wrenna, torori's guide" width="100%">
+</p>
+
 # torori
 
 mcp-name: io.github.NTRanch/torori
 [![crates.io](https://img.shields.io/crates/v/torori.svg)](https://crates.io/crates/torori)
+
+<div align="center">
+
+<details>
+<summary><strong>What torori does</strong></summary>
 
 The NTRanch estate sound MCP (rmcp, modern MCP era only —
 2026-07-28). Four functions:
@@ -19,7 +28,10 @@ The NTRanch estate sound MCP (rmcp, modern MCP era only —
   VoiceIdentity registry, deterministic DSP SFX instruments, and
   the Route C comp lane under the §4.3 numeric ship gate.
 
-## Standing law (enforced in code)
+</details>
+
+<details>
+<summary><strong>Standing law (enforced in code)</strong></summary>
 
 - **Audio silence rule**: this codebase contains no audio
   playback path. Generation and QC are file metrics only; every
@@ -35,7 +47,10 @@ The NTRanch estate sound MCP (rmcp, modern MCP era only —
   SEED-REPRODUCIBLE, or OUTPUT-UNIQUE and is never described
   above its class.
 
-## Running
+</details>
+
+<details>
+<summary><strong>Running</strong></summary>
 
 `torori [--data <dir>] [--root <dir>]` — stdio. `--data` is the
 shipped data tree (`data/` in this repo); `--root` is the
@@ -45,3 +60,7 @@ Built under the estate fleet standardization (D-113): rmcp
 `=3.8.0`, modern era only; legacy `initialize` contact is
 refused at the stdio era guard with `-32022` and the supported
 versions named.
+
+</details>
+
+</div>
