@@ -1,2 +1,4 @@
 # Rust build output - generated, never committed.
 /target
+result
+.direnv/
