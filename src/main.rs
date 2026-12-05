@@ -151,10 +151,48 @@ fn backfill_verb(args: &[String]) -> ExitCode {
     }
 }
 
+
+/// Maintenance verb: `torori ingest-library-index --tree <dir>
+/// [--root <dir>]` — import a staged pack's INDEX.tsv (the §5
+/// catalogue of record) into the library lane of the state root,
+/// replacing that pack's previously ingested rows. Prints the
+/// report as JSON; the pack tree is never modified.
+fn ingest_library_index_verb(args: &[String]) -> ExitCode {
+    let mut tree: Option<PathBuf> = None;
+    let mut argv = args.iter();
+    while let Some(arg) = argv.next() {
+        if arg.as_str() == "--tree" {
+            tree = argv.next().map(PathBuf::from);
+        }
+    }
+    let Some(tree) = tree else {
+        eprintln!("torori ingest-library-index: --tree <dir> is required");
+        return ExitCode::FAILURE;
+    };
+    let paths = parse_paths(args);
+    if let Err(e) = paths.ensure_state_dirs() {
+        eprintln!("torori ingest-library-index: {e}");
+        return ExitCode::FAILURE;
+    }
+    match torori::library::ingest_index_tsv(&paths, &tree) {
+        Ok((_store, report)) => {
+            println!("{report}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("torori ingest-library-index: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("backfill-voice-pack") {
         return backfill_verb(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("ingest-library-index") {
+        return ingest_library_index_verb(&args[1..]);
     }
     let paths = parse_paths(&args);
     let runtime = match tokio::runtime::Builder::new_multi_thread()
