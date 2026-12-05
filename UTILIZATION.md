@@ -211,3 +211,59 @@ only — the silence rule held; nothing was played):
 
 No bulk-export capability was added or exercised; the
 staged audio trees were read, never copied or mirrored.
+
+## Library ingest — 2026-12-05 (AudioElk Sex Schlop Vol 1)
+
+Owner ruling, 2026-12-05 02:49 PT ("proceed with torori
+ingest"), following the clean-room programme's game #20 census
+of the pack (record:
+`~/workspace/originals-cleanroom-programme-20261204/audioelk-lewd-library-sex-schlop-vol-1/RECORD.md`).
+
+**Licence mechanism gap, closed first:** `classify_license`
+recognized CC0/CC-BY/public-domain and the OpenNSFW pack terms
+by name, but had no entry for the AudioElk Single User,
+Collaborative License — the pack's rows would have landed
+UNDETERMINED and fetch would have refused them, despite the
+EULA granting royalty-free use in unlimited personal and
+commercial projects (sync into games/film expressly included;
+the library itself is not distributable — a no-repackaging bar
+of the same class as the OpenNSFW terms). Commit `f147dcc`
+(branch `pax/torori-audioelk-licence-20261205`) recognizes the
+licence instrument by name (`AUDIOELK EULA`), not the brand
+alone; NC/ND precedence unchanged; new test
+`classification_recognizes_audioelk_eula` (verbatim row text
+clears, brand-only mentions stay UNDETERMINED, `-NC` still NOT
+CLEARED). Full suite green.
+
+**Index:** the slug's staged INDEX.tsv (2026-11-05, 45 rows)
+was verified cell-for-cell against the game #20 census
+(per-file sha256 + duration, 45/45) and the staged files
+re-hashed clean. For the ingest it was rebuilt as the 44
+library tracks: the free sample montage row dropped (it
+carries no catalogue metadata), and the census's two
+duplicate-payload pairs — Impacts `Balls_Smacks_04`≡`_05` and
+`_06`≡`_07`, re-verified by data-chunk hash on the staged
+files — are marked `duplicate-payload:<sibling>` in the tags
+column, not deduplicated. The 45-row original is preserved
+in-slug as `INDEX.tsv.pre-ingest-20261105`; slug
+`catalog_stats.json`, slug `EXISTENCE.md`, and the
+audio-library root `EXISTENCE.md` carry dated amendments.
+
+**Ingested** (live state root `~/.local/share/torori`):
+`audioelk-sex-schlop-vol-1/INDEX.tsv` — 44 rows read, 44
+imported, all CLEARED; 0 malformed, 0 duplicates skipped, 0
+bad durations. **Total: 39,674 rows** (39,630 + 44, exact).
+Read-back from `library/catalog.ron`: 39,674 rows, 44 under
+pack `AudioElk — Sex Schlop Vol 1`; spot-read rows carry the
+EULA text, the attribution line, the duplicate-payload tags,
+and `library_path`s into the staged slug. The staged tree was
+read, never copied or mirrored; the audio stays on primo per
+the EULA's one-local-drive term. Pre-ingest catalog snapshot
+kept at `library/catalog.ron.bak-20261205-audioelk`.
+
+**Not reproduced:** a `torori_status` stdio read-back — the
+deployed binary's handshake rejected the protocol versions
+tried (it reports support for `2026-07-28` only, then rejects
+it too from this driver). The store-level read-back above is
+the same catalog the status surface counts. No bulk-export
+capability was added or exercised.
