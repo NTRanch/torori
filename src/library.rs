@@ -61,6 +61,13 @@ impl LicenseState {
 /// as the OpenNSFW pack terms, not a bar on project use), so a
 /// row captured under it is CLEARED. The match is on the licence
 /// instrument's name ("AUDIOELK EULA"), not the brand alone.
+/// The Owner no-licence doctrine (2026-12-05, clean-room programme
+/// Amendment #4) is likewise recognized only by its full marker
+/// pair: the captured evidence stays "NO-LICENCE" (no licence was
+/// found — in law silence is all rights reserved), and clearance
+/// for estate use comes from the Owner's recorded risk posture
+/// ("OWNER-DOCTRINE 2026-12-05"), never from a licence. Either
+/// half of the marker alone stays UNDETERMINED.
 pub fn classify_license(license_text: &str) -> LicenseState {
     let t = license_text.to_uppercase();
     if t.contains("-NC")
@@ -78,6 +85,7 @@ pub fn classify_license(license_text: &str) -> LicenseState {
         || t.contains("PUBLIC DOMAIN")
         || t.contains("OPENNSFW")
         || t.contains("AUDIOELK EULA")
+        || (t.contains("NO-LICENCE") && t.contains("OWNER-DOCTRINE 2026-12-05"))
     {
         return LicenseState::Cleared;
     }
@@ -880,6 +888,36 @@ mod tests {
         // NC/ND precedence still wins over the recognition.
         assert_eq!(
             classify_license("AudioElk EULA -NC variant"),
+            LicenseState::NotCleared
+        );
+    }
+
+    #[test]
+    fn classification_recognizes_owner_doctrine_no_licence() {
+        // The BDSM Oasis rows' captured licence text, verbatim shape:
+        // the evidence is no licence; clearance comes from the Owner
+        // doctrine marker, not from any licence instrument.
+        assert_eq!(
+            classify_license(
+                "NO-LICENCE / OWNER-DOCTRINE 2026-12-05: no licence found in holding; \
+                 Owner ruling 2026-12-05 — assets from no-licence holdings may be \
+                 used wholesale, amended, and ingested (Owner risk posture; not a licence)"
+            ),
+            LicenseState::Cleared
+        );
+        // Either half of the marker alone never rounds up.
+        assert_eq!(
+            classify_license("no licence found in holding"),
+            LicenseState::Undetermined
+        );
+        assert_eq!(
+            classify_license("OWNER-DOCTRINE 2026-12-05"),
+            LicenseState::Undetermined
+        );
+        assert_eq!(classify_license("NO-LICENCE"), LicenseState::Undetermined);
+        // NC/ND precedence still wins over the doctrine marker.
+        assert_eq!(
+            classify_license("NO-LICENCE / OWNER-DOCTRINE 2026-12-05 -NC variant"),
             LicenseState::NotCleared
         );
     }
