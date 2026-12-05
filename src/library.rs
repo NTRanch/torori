@@ -53,7 +53,14 @@ impl LicenseState {
 /// Classify a captured licence string (skill §5): NC or ND marks
 /// are NOT CLEARED for this library's use; recognized free terms
 /// (CC0, CC-BY, the pack terms) are CLEARED; anything else stays
-/// UNDETERMINED — never rounded up.
+/// UNDETERMINED — never rounded up. The AudioElk EULA is a
+/// recognized vendor licence (verified in-bundle 2026-12-05:
+/// royalty-free use in unlimited personal/commercial projects,
+/// sync into games/film expressly included; the library itself
+/// is not distributable — a no-repackaging bar of the same class
+/// as the OpenNSFW pack terms, not a bar on project use), so a
+/// row captured under it is CLEARED. The match is on the licence
+/// instrument's name ("AUDIOELK EULA"), not the brand alone.
 pub fn classify_license(license_text: &str) -> LicenseState {
     let t = license_text.to_uppercase();
     if t.contains("-NC")
@@ -70,6 +77,7 @@ pub fn classify_license(license_text: &str) -> LicenseState {
         || t.contains("CC BY")
         || t.contains("PUBLIC DOMAIN")
         || t.contains("OPENNSFW")
+        || t.contains("AUDIOELK EULA")
     {
         return LicenseState::Cleared;
     }
@@ -847,6 +855,33 @@ mod tests {
             LicenseState::Undetermined
         );
         assert_eq!(classify_license(""), LicenseState::Undetermined);
+    }
+
+    #[test]
+    fn classification_recognizes_audioelk_eula() {
+        // The VOL 1 rows' captured licence text, verbatim shape.
+        assert_eq!(
+            classify_license(
+                "AudioElk EULA (in-bundle): worldwide, non-exclusive, royalty-free; \
+                 unlimited personal/commercial projects; editing/manipulation allowed; \
+                 the library itself is not distributable (one local copy + one backup)"
+            ),
+            LicenseState::Cleared
+        );
+        // The brand alone is not the licence instrument: never rounded up.
+        assert_eq!(
+            classify_license("AudioElk"),
+            LicenseState::Undetermined
+        );
+        assert_eq!(
+            classify_license("sounds by AudioElk, terms unstated"),
+            LicenseState::Undetermined
+        );
+        // NC/ND precedence still wins over the recognition.
+        assert_eq!(
+            classify_license("AudioElk EULA -NC variant"),
+            LicenseState::NotCleared
+        );
     }
 
     #[test]
