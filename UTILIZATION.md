@@ -267,3 +267,42 @@ tried (it reports support for `2026-07-28` only, then rejects
 it too from this driver). The store-level read-back above is
 the same catalog the status surface counts. No bulk-export
 capability was added or exercised.
+
+## Library ingest — 2026-12-06 (Mahou Arms, game #158 — credit-held extension)
+
+Owner ruling 2026-12-06 09:02 PT: "Extend the credit-held ruling
+to #158 — ingest the 1,995 clips with attribution." #158 Mahou
+Arms is the 71st member of the SFX third-party-credit class,
+determined in its pak-layer re-run (clean-room record
+mahou-arms/RECORD.md §11.4): the in-pak credit tables name
+**Strikecast Audio LLC** as the SFX provider (the SFX tree ships
+under `/Game/Sound/SFX/StrikeCast/`); music composition by Dale
+North (ScarletMoon table) and three sound-design contractors
+(niu arx, nyate, Cameron O'Neill) are also of record. The
+attribution is preserved on every row, in the same shape as the
+45-title and 28-title credit-held ingests.
+
+**Staged** (audio-library root
+`~/.local/share/ntranch/audio-library/nsfw/`): slug
+`mahou-arms/` — the Ogg streams were lifted from the SoundWave
+`.uexp` payloads of the extraction of record (fathom
+`extract_unreal_pak` through the cured footer45 rung; bytes from
+the OggS offset, exactly as the census probed them) in the
+credit-held seat (`extract158/`), and every file was re-probed
+and reconciled against the census of record before staging:
+1,995/1,995 files, 9,293.602 s, zero mismatches. The 1,635
+unprobed audio-path assets carry no Ogg stream and were not
+staged. AUDIO SILENCE held — files probed by header and hashed,
+never played.
+
+**Ingested** (live state root `~/.local/share/torori`):
+`mahou-arms/INDEX.tsv` — 1,995 rows read, 1,995 imported, all
+CLEARED; 0 malformed, 0 duplicates skipped, 0 bad durations.
+**Total: 83,144 rows** (81,149 + 1,995, exact). Pre-ingest
+catalog snapshot kept at
+`library/catalog.ron.bak-20261206-creditheld-mahou-arms`.
+Full suite green after the ingest (default parallelism;
+cuetable_gate 2/2 — the parallel race cured at 3a48124 did not
+recur). The title's §3 status stands as recorded (CLEARED with
+flags, mahou-arms/RECORD.md §11.3) and is unchanged by this
+ingest.
