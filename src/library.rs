@@ -68,6 +68,18 @@ impl LicenseState {
 /// for estate use comes from the Owner's recorded risk posture
 /// ("OWNER-DOCTRINE 2026-12-05"), never from a licence. Either
 /// half of the marker alone stays UNDETERMINED.
+/// The SFX credit-held class (Owner ruling 2026-12-06, clean-room
+/// programme decision walk) is recognized the same way: the audio
+/// IS third-party work, credited in the holding to named creators
+/// and providers, and the captured evidence stays that credit
+/// ("THIRD-PARTY-CREDIT" plus the per-row attribution); clearance
+/// for estate use comes from the Owner's recorded risk posture
+/// ("OWNER-DOCTRINE 2026-12-06" — ingest the held class with
+/// attribution preserved), never from a licence the credited
+/// parties did not grant. Either half of the marker alone stays
+/// UNDETERMINED, and NC/ND precedence is unchanged: a row whose
+/// captured text carries an NC/ND mark is NOT CLEARED even with
+/// the pair present.
 pub fn classify_license(license_text: &str) -> LicenseState {
     let t = license_text.to_uppercase();
     if t.contains("-NC")
@@ -86,6 +98,7 @@ pub fn classify_license(license_text: &str) -> LicenseState {
         || t.contains("OPENNSFW")
         || t.contains("AUDIOELK EULA")
         || (t.contains("NO-LICENCE") && t.contains("OWNER-DOCTRINE 2026-12-05"))
+        || (t.contains("THIRD-PARTY-CREDIT") && t.contains("OWNER-DOCTRINE 2026-12-06"))
     {
         return LicenseState::Cleared;
     }
@@ -918,6 +931,40 @@ mod tests {
         // NC/ND precedence still wins over the doctrine marker.
         assert_eq!(
             classify_license("NO-LICENCE / OWNER-DOCTRINE 2026-12-05 -NC variant"),
+            LicenseState::NotCleared
+        );
+    }
+
+    #[test]
+    fn classification_recognizes_owner_doctrine_credit_held() {
+        // A credit-held row's captured licence text, verbatim shape:
+        // the evidence is the third-party credit; clearance comes
+        // from the Owner doctrine marker, not from any licence.
+        assert_eq!(
+            classify_license(
+                "THIRD-PARTY-CREDIT / OWNER-DOCTRINE 2026-12-06: audio credited to \
+                 OtoLogic in the holding; Owner ruling 2026-12-06 \u{2014} the credit-held \
+                 SFX class is ingested with attribution preserved (Owner risk \
+                 posture; not a licence grant by the credited parties)"
+            ),
+            LicenseState::Cleared
+        );
+        // Either half of the marker alone never rounds up.
+        assert_eq!(
+            classify_license("THIRD-PARTY-CREDIT: audio credited to OtoLogic"),
+            LicenseState::Undetermined
+        );
+        assert_eq!(
+            classify_license("OWNER-DOCTRINE 2026-12-06"),
+            LicenseState::Undetermined
+        );
+        assert_eq!(
+            classify_license("audio credited to OtoLogic in the holding"),
+            LicenseState::Undetermined
+        );
+        // NC/ND precedence still wins over the doctrine marker.
+        assert_eq!(
+            classify_license("THIRD-PARTY-CREDIT / OWNER-DOCTRINE 2026-12-06 -NC variant"),
             LicenseState::NotCleared
         );
     }
