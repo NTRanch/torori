@@ -16,8 +16,8 @@ use torori::cuetable::{CueTable, frame_at};
 const FPS: u32 = 60;
 const ONSET_SEC: f64 = 0.5;
 
-fn fixture_dir() -> std::path::PathBuf {
-    let base = std::env::temp_dir().join(format!("torori-tr2-{}", std::process::id()));
+fn fixture_dir(name: &str) -> std::path::PathBuf {
+    let base = std::env::temp_dir().join(format!("torori-tr2-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
     base
@@ -68,7 +68,7 @@ fn measured_onset_frame(wav_path: &std::path::Path) -> u64 {
 
 #[test]
 fn cue_table_event_matches_the_measured_onset_within_one_frame() {
-    let dir = fixture_dir();
+    let dir = fixture_dir("onset-match");
     let wav_path = write_fixture_wav(&dir);
     let table_path = write_table(&dir, 30, ONSET_SEC);
     let table = CueTable::load(&table_path).expect("cue table loads and validates");
@@ -86,7 +86,7 @@ fn cue_table_event_matches_the_measured_onset_within_one_frame() {
 
 #[test]
 fn cue_table_refuses_an_event_two_frames_from_its_authored_time() {
-    let dir = fixture_dir();
+    let dir = fixture_dir("timing-refusal");
     // Frame 40 against an authored 0.5 s (frame 30): 10 frames
     // out — far beyond the 1-frame budget, refused by name.
     let table_path = write_table(&dir, 40, ONSET_SEC);
