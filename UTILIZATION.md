@@ -349,3 +349,81 @@ cuetable_gate 2/2). The title's §3 status stands as
 recorded (EXCLUDED, stop-king/RECORD.md) and is unchanged
 by this ingest — the credit-held doctrine governs the
 audio as its own class.
+
+## Library ingest — 2026-12-06 (The Adventures of HILLS, game #266 — credit-held extension)
+
+Owner ruling 2026-12-06 19:07 PT extended the SFX
+credit-held class to game #266, *The Adventures of HILLS*
+1.1.0 (Panty Parrot Studio; RPG Maker MV / NW.js). The
+work's §3 status is CLEARED with flags and its licence
+verdict is TERMS-CARRIED — the readme carries the studio's
+rights reservation and a prohibition on copying/uploading/
+distribution, so the §9 no-licence doctrine does not apply;
+the same readme is a full attribution ledger for the
+work's materials and audio, which is what places its
+audio in the credit-held class (the-adventures-of-hills-1.1.0/RECORD.md).
+
+The HELD set of record is the title's full audio census:
+4,948 clips / 34,982.808 s (BGM 71 / 7,644.748 s · BGS 29 /
+840.394 s · ME 20 / 166.075 s · SE 404 / 688.752 s · voice
+4,424 / 25,642.839 s). The decrypted set already existed
+in the #266 seat (fathom `extract_rpgmaker_mv_audio` over
+the MV-encrypted `.rpgmvo` set, key in `System.json`;
+4,948/4,948 verified at extraction). Staging copied from
+that set with every file's sha256 verified against the
+extract manifest — 4,948/4,948, zero failures, 958,652,938
+bytes total — and every file re-probed (ffprobe, headers
+only) and reconciled against the census of record before
+ingest: counts exact in all five categories; staged total
+34,982.809 s against the census's 34,982.808 s (a 0.001 s
+rounding delta over the census's 3-decimal clip lengths);
+zero probe failures. AUDIO SILENCE held throughout —
+files probed by header and hashed, never played.
+
+Credits were verified firsthand against the work's readme
+(`www/readme.txt`, 36,587 B) before anything was ingested.
+The audio sources its ledger names include Pocket Sound
+(ポケットサウンド, pocket-se.info + its rules page), Maou
+Damashii (魔王魂), OtoLogic (otologic.jp/free/license.html),
+Soundeffect Lab (効果音ラボ), tigerlily's voice-SE collection
+(効果声素材集 by tigerlily, DLsite RJ287092), COCO RECORD,
+Amacha Music (甘茶の音楽工房), Youfulca (ユーフルカ, terms
+page), and others; no per-file credit mapping exists in
+the holding, so attribution rides at collection level on
+every row.
+
+Staged pack: `~/.local/share/ntranch/audio-library/nsfw/the-adventures-of-hills/`
+(`INDEX.tsv` 4,948 rows, `SOURCE.md`, `EXISTENCE.md`,
+`catalog_stats.json`, `contents/audio/{bgm,bgs,me,se,voice}/…`),
+pack "The Adventures of HILLS", category
+`The_Adventures_of_HILLS`, each row carrying the
+THIRD-PARTY-CREDIT / OWNER-DOCTRINE 2026-12-06 licence
+text, the ledger evidence, the author credit, and the
+attribution line. Pre-ingest snapshot:
+`catalog.ron.bak-20261206-creditheld-the-adventures-of-hills`.
+Ingested with a torori binary built from this branch
+(which carries the credit-held classifier rule):
+rows_read 4,948, imported 4,948, malformed 0, duplicates
+0, bad durations 0 — CLEARED 4,948 / NOT CLEARED 0 /
+UNDETERMINED 0. Independent count check: LibraryRow
+entries 83,299 → 88,247, a delta of exactly the staged
+4,948; a per-pack diff against the snapshot shows only
+"The Adventures of HILLS" changed (0 → 4,948), and the
+author-credit marker is present on all 4,948 rows (sample
+rows inspected: licence text, `license_state: Cleared`,
+`license_source_url`, `author_credit`, `attribution_line`
+all populated).
+
+Full suite green after the ingest (lib 48/48;
+catalogue_gate 2/2; all gate suites). One environmental
+note: in the fresh ingest seat `catalogue_gate` first
+failed on a missing sibling file — the test reads
+`../adult-audio-research-20261026/TORORI-CATALOGUE.md`
+relative to the repo — resolved with a seat-local symlink
+to the primo mirror's sibling directory; the failure
+predates and is unrelated to this ingest, and the suite
+is green with the file reachable. The title's §3 status
+stands as recorded (CLEARED with flags,
+the-adventures-of-hills-1.1.0/RECORD.md) and is unchanged
+by this ingest — the credit-held doctrine governs the
+audio as its own class.
