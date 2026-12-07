@@ -306,3 +306,46 @@ cuetable_gate 2/2 — the parallel race cured at 3a48124 did not
 recur). The title's §3 status stands as recorded (CLEARED with
 flags, mahou-arms/RECORD.md §11.3) and is unchanged by this
 ingest.
+
+## Library ingest — 2026-12-06 (Stop King, game #248 — credit-held extension)
+
+Owner ruling 2026-12-06 16:34 PT: "Run the next batch
+(#254–259), and ingest #248's clips." #248 Stop King is a
+post-enumeration member of the SFX third-party-credit
+class, determined in its clean-room full pass (record
+stop-king/RECORD.md): the work's ReadMe credits page
+(◆クレジット) names **BGMer** as third-party BGM provider
+(three tracks — イビサな気分 / 受け継がれゆく心 /
+錬金術師の日記, bgmer.net/music/301, /296, /198), and one
+embedded clip carries a commercial SFX-library mark in its
+name (`CameraShutter_SFXB.4033`); no other audio credit
+exists in the holding. The attribution is preserved on
+every row, in the same shape as the prior credit-held
+ingests.
+
+**Staged** (audio-library root
+`~/.local/share/ntranch/audio-library/nsfw/`): slug
+`stop-king/` — the AudioClip samples were extracted with
+UnityPy (FSB5 payloads decoded by UnityPy) from the nine
+carrier SerializedFiles of the `すと～きんぐ！_Data` tree
+in the clean-room seat (`breakdown/tree/`), in the
+credit-held seat (`extract/stop-king/`, one directory per
+carrier), and every file was re-probed and reconciled
+against the census of record before staging: 155/155
+files, 1,248.044 s (the census's own sum is 1,248.040 s
+over its 3-decimal clip lengths), zero mismatches. AUDIO
+SILENCE held — files probed by header and hashed, never
+played.
+
+**Ingested** (live state root `~/.local/share/torori`):
+`stop-king/INDEX.tsv` — 155 rows read, 155 imported, all
+CLEARED; 0 malformed, 0 duplicates skipped, 0 bad
+durations. **Total: 83,299 rows** (83,144 + 155, exact;
+verified by LibraryRow count in the live catalog).
+Pre-ingest catalog snapshot kept at
+`library/catalog.ron.bak-20261206-creditheld-stop-king`.
+Full suite green after the ingest (default parallelism;
+cuetable_gate 2/2). The title's §3 status stands as
+recorded (EXCLUDED, stop-king/RECORD.md) and is unchanged
+by this ingest — the credit-held doctrine governs the
+audio as its own class.
