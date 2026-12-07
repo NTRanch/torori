@@ -427,3 +427,89 @@ stands as recorded (CLEARED with flags,
 the-adventures-of-hills-1.1.0/RECORD.md) and is unchanged
 by this ingest — the credit-held doctrine governs the
 audio as its own class.
+
+## Library ingest — 2026-12-07 (The Lewd Trap Tower, game #273 — credit-held extension)
+
+Owner ruling 2026-12-07 (decision walk item 15) extended
+the SFX credit-held class to game #273, *The Lewd Trap
+Tower: A Secretly Perverted Rookie Adventurer* v1.0.0
+(NMTgames; Unity 6000.3.11f1 IL2CPP). The work's §3 status
+is CLEARED with flags and its licence verdict is TERMS IN
+HOLDING — the readme carries an express prohibition on
+unauthorised reproduction, reprinting or distribution, so
+the §9 no-licence doctrine does not apply; the same
+readme's music/SE-materials section credits the work's
+third-party audio sources, which is what places its audio
+in the credit-held class (the-lewd-trap-tower/RECORD.md).
+
+The HELD set of record is the title's full audio census:
+261 clips / 3,956.237 s (name families: SE one-shots 156,
+H-scene families 84, voice-named 14, artist-named music
+tracks 7). The extracted set already existed in the #273
+seat (fathom `extract_unity_media_objects` over the
+SerializedFiles; all 261 AudioClips as FSB (Vorbis)
+payloads, 261/261 verified at extraction). Staging copied
+from that set with every file's sha256 verified against
+the extract manifest — 261/261, zero failures, 85,730,528
+bytes total — and counts and duration sums reconciled
+against the census of record before ingest: staged total
+3,956.237 s against the census's 3,956.237 s (delta
+0.000 s), the census consumed exactly (two clip names
+repeat inside one serialized file as exact duplicate
+clips — `00_ColiVoiceStart` ×2, `95_Orgasm_After` ×3 —
+and census and manifest multisets agree per key). One
+route difference from #266, recorded plainly: ffprobe
+cannot demux FSB ("Not yet implemented in FFmpeg"), so
+this pack has no ffprobe re-probe; durations ride on the
+census of record (the clips' own metadata, summed from
+the extract manifest), the same source the clean-room
+record itself used. AUDIO SILENCE held throughout —
+files hashed, never played.
+
+Credits were verified firsthand against the work's readme
+(`readme.txt`, music/SE-materials section) before anything
+was ingested: Pincree voice materials （音声素材_Pincree;
+CVs 鳴宮なる / 此花瑠璃 / 千夜）, ZapSplat
+(https://www.zapsplat.com/), and 無料効果音で遊ぼう！ by
+Taira Komori (https://taira-komori.jpn.org/index.html);
+the seven music tracks carry their artists in the clip
+names （翠, NicaNica, Turtle Hamburger, 平野なつき,
+Toothpaste, HOTORI, 小泉pat一郎）. No per-file credit
+mapping exists in the holding, so attribution rides at
+collection level on every row.
+
+Staged pack: `~/.local/share/ntranch/audio-library/nsfw/the-lewd-trap-tower/`
+(`INDEX.tsv` 261 rows, `SOURCE.md`, `EXISTENCE.md`,
+`catalog_stats.json`, `contents/audio/<serialized-file>/…`),
+pack "The Lewd Trap Tower", category `The_Lewd_Trap_Tower`,
+each row carrying the THIRD-PARTY-CREDIT / OWNER-DOCTRINE
+2026-12-06 licence text (the credit-held class marker of
+record — the class doctrine date the classifier keys on —
+with the per-set Owner ruling of 2026-12-07 named inside
+the text), the ledger evidence, the author credit, and
+the attribution line. Pre-ingest snapshot:
+`catalog.ron.bak-20261207-creditheld-the-lewd-trap-tower`.
+Ingested with a torori binary built from this branch
+(which carries the credit-held classifier rule):
+rows_read 261, imported 261, malformed 0, duplicates 0,
+bad durations 0 — CLEARED 261 / NOT CLEARED 0 /
+UNDETERMINED 0. Independent count check: LibraryRow
+entries 88,247 → 88,508, a delta of exactly the staged
+261; a per-pack diff against the snapshot shows only
+"The Lewd Trap Tower" changed (0 → 261), and all 261 new
+rows carry populated author_credit, attribution_line,
+license_source_url, source_url and sha256 with
+`license_state: Cleared`. Twin-run: a second ingest
+replaced the pack's rows and left catalog.ron
+byte-identical (sha256
+8abbfee9a9b457a0efd98d75fef315767b8c70874a6599b60cbbfcec24e69c6d
+before and after).
+
+Full suite green after the ingest (71 passed / 0 failed
+across the lib and gate suites, catalogue_gate included;
+the seat carries the same sibling symlink for
+`adult-audio-research-20261026` the #266 seat needed).
+The title's §3 status stands as recorded (CLEARED with
+flags, the-lewd-trap-tower/RECORD.md) and is unchanged by
+this ingest — the credit-held doctrine governs the audio
+as its own class.
