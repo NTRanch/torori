@@ -427,3 +427,86 @@ stands as recorded (CLEARED with flags,
 the-adventures-of-hills-1.1.0/RECORD.md) and is unchanged
 by this ingest — the credit-held doctrine governs the
 audio as its own class.
+
+## Library ingest — 2026-12-07 (Tirysia, game #276 — credit-held extension)
+
+Owner ruling 2026-12-07 05:06 PT extended the SFX
+credit-held class to game #276, *Tirysia* v1.200
+(RRkenkyukai; Unity 2021.3.38f1 Mono). The work's §3
+status is CLEARED with flags and its licence verdict is
+TERMS-CARRIED — the readme prohibits redistribution and
+permits modification only when distributed without the
+original files, so the §9 no-licence doctrine does not
+apply; the same readme is an attribution ledger for the
+work's audio, which is what places its audio in the
+credit-held class
+(tirysia-trapped-and-ravished-by-status-efects-v1.200/RECORD.md).
+The flagged CN scenario line in that record is script
+text, not audio; it is not part of this ingest and its
+status is unchanged.
+
+The HELD set of record is the title's full audio census:
+713 clips / 4,713.777 s (BGM 14 / 2,191.206 s · narration
+14 / 1,594.800 s · SE + voice 685 / 927.770 s). Unlike
+#266, no extracted audio set existed: the clips ship only
+as AudioClips inside the Addressables bundles `bgmgroup`
+and `explaintips` and in `resources.assets`. All three
+carriers were sha256-verified against the record's
+extract manifest before extraction (resources.assets
+ba49fa04…, bgmgroup be2d8d63…, explaintips dccefb31… —
+all exact), then extracted with UnityPy
+(`extract_unity_audio.py`, the route of record for Unity
+titles): 713 extracted, 0 errors. Staging recorded every
+file's sha256 (source and staged copy verified identical,
+713/713; 839,875,644 bytes total) and every file was
+re-probed (ffprobe, headers only) and reconciled against
+the census of record before ingest: counts exact in all
+three categories; staged total 4,713.777 s against the
+census's 4,713.777 s (delta 0.000 s); zero probe failures.
+AUDIO SILENCE held throughout.
+
+Credits were verified firsthand against the work's
+readme (`Read me.txt`, Shift-JIS) before ingest: BGM
+(commissioned) by Yuki Marche; SE/BGM/VOICE by OtoLogic,
+Maou Damashii, Pocket Sound, Deeblest, Mutant Turtleneck
+Bob, freeSFX, MITSUGETSU eight, and others — attribution
+preserved on every catalog row (author_credit,
+attribution_line, license_source_url). The licence
+verdict stands as recorded (TERMS-CARRIED); the
+credit-held doctrine is an Owner risk posture, not a
+licence grant by the credited parties.
+
+Staged pack: `~/.local/share/ntranch/audio-library/nsfw/tirysia/`
+(`INDEX.tsv` 713 rows, `SOURCE.md`, `EXISTENCE.md`,
+`catalog_stats.json`, `contents/audio/{bgm,narration,se_voice}/…`),
+pack "Tirysia", category `Tirysia`, each row carrying the
+THIRD-PARTY-CREDIT / OWNER-DOCTRINE 2026-12-06 licence
+text, the ledger evidence, the author credit, and the
+attribution line. Pre-ingest snapshot:
+`catalog.ron.bak-20261207-creditheld-tirysia-pre276`
+(88,508 rows — the count includes game #273's credit-held
+ingest, which landed in the live catalog earlier the
+same morning; the delta below is measured against this
+snapshot). Ingested with a torori binary built from this
+branch: rows_read 713, imported 713, malformed 0,
+duplicates 0, bad durations 0 — CLEARED 713 / NOT CLEARED
+0 / UNDETERMINED 0. Independent count check: LibraryRow
+entries 88,508 → 89,221, a delta of exactly the staged
+713; a per-pack diff against the snapshot shows only
+"Tirysia" changed (0 → 713), and the attribution fields
+are populated on all 713 rows (author_credit,
+attribution_line, license_source_url, licence marker,
+sha256 — 713/713 each; `license_state: Cleared` on
+713/713).
+
+Full torori suite green after the ingest (lib 48/48;
+bundle_gate 3/3; catalogue_gate 2/2; comp_gate 3/3;
+contract 8/8; cuetable_gate 2/2; faults 2/2;
+library_gate 2/2; voice_gate 1/1). The catalogue_gate
+sibling-file note from the #266 entry applies unchanged
+(seat-local symlink to the primo mirror's
+`adult-audio-research-20261026` directory). The title's
+§3 status stands as recorded (CLEARED with flags,
+tirysia-trapped-and-ravished-by-status-efects-v1.200/RECORD.md)
+and is unchanged by this ingest — the credit-held
+doctrine governs the audio as its own class.
