@@ -86,5 +86,18 @@
           export NIX_FLAKE_DEVSHELL=1
         '';
       };
+
+      metadata = {
+        copyrightHolder = "Nice Thoughts Ranch";
+        description = "torori — NTRanch MCP server + TUI console";
+        format = "link-target/1";
+        license = "Apache-2.0";
+        name = "torori";
+        path = ".";
+        revision = "cdafbbc236c627e59486052fa2ce1ea9437db148";
+        source = "https://github.com/NTRanch/torori";
+        status = "enrolled";
+        target = "https://github.com/NTRanch/torori";
+      };
     };
 }
