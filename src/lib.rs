@@ -14,6 +14,7 @@
 //! Rights law (no real-person likeness, the OpenNSFW conjunction
 //! ban, per-file licence states) is code, not documentation.
 
+pub mod app;
 pub mod audio;
 pub mod bundles;
 pub mod catalogue;

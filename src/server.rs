@@ -28,15 +28,17 @@ use std::sync::{Arc, Mutex};
 
 use mcp_derive::ToolDefinitions;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-    InitializeResult, ListToolsResult, PaginatedRequestParams, ProtocolVersion, ServerCapabilities,
-    Tool, ToolAnnotations,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ExtensionCapabilities,
+    Implementation, InitializeResult, ListResourcesResult, ListToolsResult, PaginatedRequestParams,
+    ProtocolVersion, ReadResourceRequestParams, ReadResourceResult, ResourceContents,
+    ServerCapabilities, Tool, ToolAnnotations,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::{Value, json};
 
 use crate::TororiState;
+use crate::app;
 use crate::error::TororiError;
 use crate::profile::ToolProfile;
 
@@ -273,7 +275,15 @@ fn tool_definitions(profile: &ToolProfile) -> Vec<Tool> {
                 Some(s.idempotent),
                 Some(false),
             );
-            Tool::new(s.name, s.description, map).with_annotations(annotations)
+            let mut tool = Tool::new(s.name, s.description, map).with_annotations(annotations);
+            // The Apps board's discovery link (SEP-1865) rides the
+            // primary backing tool's DEFINITION, where hosts read
+            // it from tools/list. Nothing about the tool's results
+            // changes — degradation is structural.
+            if s.name == "torori_catalogue_stats" {
+                tool.meta = Some(app::tool_ui_meta());
+            }
+            tool
         })
         .collect()
 }
@@ -366,7 +376,14 @@ impl ServerHandler for TororiServer {
         server_info.version = env!("CARGO_PKG_VERSION").to_string();
         let mut info = InitializeResult::default();
         info.protocol_version = ProtocolVersion::V_2026_07_28;
-        info.capabilities = ServerCapabilities::builder().enable_tools().build();
+        let mut capabilities = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_resources()
+            .build();
+        let mut extensions = ExtensionCapabilities::new();
+        extensions.insert(app::UI_EXTENSION_ID.to_string(), app::extension_settings());
+        capabilities.extensions = Some(extensions);
+        info.capabilities = capabilities;
         info.server_info = server_info;
         info
     }
@@ -384,6 +401,46 @@ impl ServerHandler for TororiServer {
             tools: tool_definitions(&self.profile),
             ..Default::default()
         })
+    }
+
+    async fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        Ok(ListResourcesResult {
+            resources: vec![app::board_resource()],
+            ..Default::default()
+        })
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<rmcp::model::ReadResourceResponse, ErrorData> {
+        if request.uri != app::BOARD_URI {
+            return Err(ErrorData::invalid_params(
+                format!("unknown resource: {}", request.uri),
+                None,
+            ));
+        }
+        // Render at read time from the live in-memory stores; the
+        // render is pure over already-loaded state, so it runs
+        // under the state lock with no blocking hop.
+        let html = {
+            let guard = self.state.lock().expect("state lock poisoned");
+            app::render_board(&guard)
+        };
+        Ok(
+            ReadResourceResult::new(vec![ResourceContents::TextResourceContents {
+                uri: app::BOARD_URI.to_string(),
+                mime_type: Some(app::APP_MIME_TYPE.to_string()),
+                text: html,
+                meta: Some(app::resource_ui_meta()),
+            }])
+            .into(),
+        )
     }
 
     async fn call_tool(

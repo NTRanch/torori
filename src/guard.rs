@@ -20,7 +20,10 @@
 //!   connection and the process stay up, so a probe can continue
 //!   with modern frames.
 //! - unknown methods → `-32601`; only `server/discover`, `ping`,
-//!   `tools/list`, and `tools/call` frames are forwarded.
+//!   `tools/list`, `resources/list`, `tools/call`, and
+//!   shape-validated `resources/read` frames are forwarded (the
+//!   two resource methods arrived with the MCP Apps surface,
+//!   SEP-1865: the board is a `ui://` resource).
 //! - notifications (no `id`) are dropped silently — and never
 //!   executed.
 //!
@@ -57,6 +60,7 @@ const EOF_DRAIN_TIMEOUT_SECS: u64 = 960;
 const PARSE_ERROR: i32 = -32700;
 const INVALID_REQUEST: i32 = -32600;
 const METHOD_NOT_FOUND: i32 = -32601;
+const INVALID_PARAMS: i32 = -32602;
 const UNSUPPORTED_PROTOCOL_VERSION: i32 = -32022;
 
 /// Stdout shared by the guard (its own error frames) and the pump
@@ -188,8 +192,14 @@ fn classify(line: &[u8]) -> Action {
                 .map_or(Value::Null, |v| Value::String(v.to_string()));
             Action::Respond(unsupported_version_frame(id, requested))
         }
-        "server/discover" | "ping" | "tools/list" => Action::Forward(normalize_params(value)),
+        "server/discover" | "ping" | "tools/list" | "resources/list" => {
+            Action::Forward(normalize_params(value))
+        }
         "tools/call" => Action::Forward(normalize_call(value)),
+        "resources/read" => match validate_read(object) {
+            Ok(()) => Action::Forward(value),
+            Err(message) => Action::Respond(error_frame(id, INVALID_PARAMS, message)),
+        },
         _ => Action::Respond(error_frame(id, METHOD_NOT_FOUND, "method not found")),
     }
 }
@@ -239,6 +249,20 @@ fn normalize_call(mut value: Value) -> Value {
         params.insert("arguments".to_string(), json!({}));
     }
     value
+}
+
+/// Shape-check a `resources/read` frame: a read without a
+/// string `uri` is refused here with `-32602` instead of dying
+/// inside the SDK's typed parser. Well-shaped reads forward
+/// untouched; the handler owns the unknown-URI refusal.
+fn validate_read(object: &serde_json::Map<String, Value>) -> Result<(), &'static str> {
+    let Some(params) = object.get("params").filter(|p| p.is_object()) else {
+        return Err("resources/read requires a uri");
+    };
+    match params.get("uri") {
+        Some(Value::String(uri)) if !uri.is_empty() => Ok(()),
+        _ => Err("resources/read requires a uri"),
+    }
 }
 
 async fn write_frame(stdout: &SharedStdout, frame: &Value) {
@@ -466,8 +490,26 @@ mod tests {
     }
 
     #[test]
+    fn malformed_reads_are_refused_at_the_guard() {
+        for frame in [
+            "{\"id\":1,\"method\":\"resources/read\",\"params\":{}}",
+            "{\"id\":1,\"method\":\"resources/read\"}",
+            "{\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":7}}",
+            "{\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":\"\"}}",
+        ] {
+            match classify_str(frame) {
+                Action::Respond(f) => {
+                    assert_eq!(f["error"]["code"], INVALID_PARAMS);
+                    assert_eq!(f["error"]["message"], "resources/read requires a uri");
+                }
+                other => panic!("expected respond for {frame}, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
     fn unknown_methods_are_method_not_found() {
-        match classify_str("{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"resources/list\"}") {
+        match classify_str("{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"prompts/list\"}") {
             Action::Respond(f) => {
                 assert_eq!(f["error"]["code"], METHOD_NOT_FOUND);
                 assert_eq!(f["error"]["message"], "method not found");
@@ -504,6 +546,8 @@ mod tests {
             "{\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":{}}}",
             "{\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"torori_status\",\"arguments\":{},\"_meta\":{}}}",
             "{\"id\":4,\"method\":\"ping\"}",
+            "{\"id\":5,\"method\":\"resources/list\",\"params\":{\"_meta\":{}}}",
+            "{\"id\":6,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://torori/sound-catalogue\",\"_meta\":{}}}",
         ] {
             match classify_str(frame) {
                 Action::Forward(_) => {}

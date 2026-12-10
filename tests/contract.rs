@@ -196,7 +196,7 @@ fn unknown_tool_is_a_protocol_error() {
 #[test]
 fn unknown_method_and_malformed_lines_get_protocol_errors() {
     let mut s = spawn();
-    let resp = s.request(1, "resources/list", json!({}));
+    let resp = s.request(1, "prompts/list", json!({}));
     assert_eq!(resp["error"]["code"], -32601, "unknown method: {resp}");
     s.send_raw("this is not json");
     let resp = s.read();
