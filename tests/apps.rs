@@ -68,14 +68,31 @@ struct Session {
 }
 
 fn spawn_server(tag: &str) -> Session {
+    spawn_server_profile(tag, None)
+}
+
+/// Spawn under an explicit launch profile. The negotiate/fallback test
+/// asserts the full tool surface, so its sessions launch with
+/// `--profile full` (the launch of record); the binary otherwise
+/// resolves the default `core` profile by D-934 precedence.
+fn spawn_server_full(tag: &str) -> Session {
+    spawn_server_profile(tag, Some("full"))
+}
+
+fn spawn_server_profile(tag: &str, profile: Option<&str>) -> Session {
     let root = temp_root(tag);
+    let mut args: Vec<&str> = vec![
+        "--data",
+        data_dir().to_str().unwrap(),
+        "--root",
+        root.to_str().unwrap(),
+    ];
+    if let Some(profile) = profile {
+        args.push("--profile");
+        args.push(profile);
+    }
     let mut child = Command::new(env!("CARGO_BIN_EXE_torori"))
-        .args([
-            "--data",
-            data_dir().to_str().unwrap(),
-            "--root",
-            root.to_str().unwrap(),
-        ])
+        .args(&args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -221,7 +238,7 @@ fn apps_session_negotiates_fetches_and_falls_back() {
     });
 
     // Session A — the client declares the Apps extension.
-    let mut a = spawn_server("a");
+    let mut a = spawn_server_full("a");
     let discovered = a.discover(ui_caps.clone());
     let extensions = &discovered["capabilities"]["extensions"];
     assert_eq!(
@@ -300,7 +317,7 @@ fn apps_session_negotiates_fetches_and_falls_back() {
     drop(a);
 
     // Session B — the client withholds the extension entirely.
-    let mut b = spawn_server("b");
+    let mut b = spawn_server_full("b");
     b.discover(json!({}));
     let stats_b = b.call_stats_text(&json!({}));
     assert_eq!(
