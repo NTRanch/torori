@@ -7,7 +7,7 @@ description = "Torori — the NTRanch estate sound MCP: catalogue serving, OpenN
 
 readme = "README.md"
 [workspace]
-members = ["crates/torori-derive"]
+members = ["crates/torori-derive", "crates/torori-tui"]
 resolver = "3"
 
 [dependencies]
