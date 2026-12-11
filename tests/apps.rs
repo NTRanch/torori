@@ -183,7 +183,7 @@ impl Session {
 #[test]
 fn capabilities_advertise_the_apps_extension() {
     let (root, state) = fixture_state("caps");
-    let server = TororiServer::new(state);
+    let server = TororiServer::new(state, torori::profile::ToolProfile::full());
     let info = server.get_info();
     let caps = &info.capabilities;
     assert!(caps.tools.is_some(), "tools capability kept");
