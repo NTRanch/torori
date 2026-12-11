@@ -81,9 +81,10 @@ fn spawn_server_full(tag: &str) -> Session {
 
 fn spawn_server_profile(tag: &str, profile: Option<&str>) -> Session {
     let root = temp_root(tag);
+    let data = data_dir();
     let mut args: Vec<&str> = vec![
         "--data",
-        data_dir().to_str().unwrap(),
+        data.to_str().unwrap(),
         "--root",
         root.to_str().unwrap(),
     ];
