@@ -132,3 +132,82 @@ request timed out, no refusal was unexpected. The two known
 non-session items stand as recorded in COMPLIANCE.md: the
 Inspector CLI's legacy-only open (designed refusal above)
 and the unconfigured Qwen3-TTS driver in this environment.
+
+
+## Library ingest — 2026-12-04 (OpenNSFW packs wired into the lane)
+
+Owner commission, 2026-12-04 19:36 PT. Until this act the
+library lane was built but empty: `torori_status` reported
+`library_rows: 0` and every real pull ran by hand through the
+skill + the packs' INDEX.tsv files. The lane's tree-walk
+ingest (`torori_library_ingest`) keys licence state to
+per-file `<file>.meta.json` sidecars, which the staged packs
+do not carry — that route would have landed all 39,630 rows
+UNDETERMINED. The missing mechanism was an INDEX importer:
+the INDEX.tsv is the §5 catalogue of record and already
+carries per-row sha256, duration, licence text and
+attribution lines.
+
+**Built:** `library::ingest_index_tsv` + the maintenance verb
+`torori ingest-library-index --tree <pack-dir>` (the
+backfill-voice-pack pattern: a CLI verb, not a new MCP tool;
+the MCP surface is unchanged). The importer validates the
+12-column §5 header exactly (a foreign schema is refused,
+never guessed), classifies each row's licence text with the
+same `classify_license` as the per-file route, and merges
+per pack — re-ingest replaces that pack's rows and leaves
+every other pack untouched. Three new unit tests cover
+classification + attribution carriage, replace-per-pack
+merge, and the foreign-header refusal; `cargo test --lib`
+49/49, `cargo fmt` clean.
+
+**Ingested** (into the live state root
+`~/.local/share/torori`, catalog
+`library/catalog.ron`):
+
+- `opennsfw-va-wav/INDEX.tsv` — 7,681 rows read, 7,681
+  imported, all CLEARED; 0 malformed, 0 duplicates, 0
+  unparseable durations.
+- `opennsfw-sfx/INDEX.tsv` — 31,949 rows read, 31,949
+  imported, all CLEARED; same zero counts.
+- **Total: 39,630 rows — the exact catalogue figure, zero
+  delta.** Row classes worth naming: the VA index carries 97
+  non-audio rows (.url credit files, .pkf peak files, script
+  PDFs) — imported as catalogue rows, since they carry
+  performer credit and licence and any pull is still governed
+  by fetch's sha256 check; empty optional cells (VA intensity
+  on 6,791 rows, tags on 1,223, category on 73, duration on
+  the same 97; SFX intensity on all rows) are carried as
+  None/empty per the schema, never invented.
+
+**Verification** (scripted stdio sessions, files + metrics
+only — the silence rule held; nothing was played):
+
+- `torori_status` on the freshly built binary:
+  `library_rows: 39630`. The **deployed** binary
+  (`~/.local/bin/torori`, 2026-12-01 build) reads back the
+  same 39,630 with no redeploy — the live workflow surface
+  sees the rows through the shared state root.
+- Search controls: `panting` in the Voice Pack → 57 hits;
+  `boingo` in the SFX Pack → 10 hits; sampled rows CLEARED
+  with their INDEX attribution lines intact.
+- Fetch controls into project `ingest-control-20261204`
+  (kept in the state root as the evidence): one VA clip
+  (728Kaya [Kaya] panting) fetched with attribution
+  `OpenNSFW Voice Pack (@OpenNSFWSP); performer: 728Kaya
+  [Kaya]`, one SFX clip (Boingo Boingo - (1).wav) with
+  `OpenNSFW SFX Pack (@OpenNSFWSP); contributor:
+  LehornySFX3D`; both hash-verified against their INDEX
+  sha256 by fetch itself. `torori_library_manifest` for the
+  project reports exactly those 2 entries.
+- Gate control: a synthetic sidecar-less scratch tree
+  ingested via `torori_library_ingest` landed 1 row
+  UNDETERMINED; its fetch was refused with
+  `license_undetermined`; the control row was then removed
+  by restoring the pre-control catalog snapshot, and the
+  final read-back is again 39,630 rows with the control
+  project's manifest still at 2 entries (a refused fetch
+  writes nothing).
+
+No bulk-export capability was added or exercised; the
+staged audio trees were read, never copied or mirrored.

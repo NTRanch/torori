@@ -516,6 +516,201 @@ fn capture_row(abs: &std::path::Path, pack: &str, rel: &str) -> LibraryRow {
     }
 }
 
+/// The §5 INDEX columns, in order — the schema the staged
+/// pack catalogues are written in. A header that does not match
+/// is a different schema: refuse, never guess at column meanings.
+const INDEX_COLUMNS: [&str; 12] = [
+    "file",
+    "pack",
+    "category",
+    "tags",
+    "duration_sec",
+    "intensity",
+    "license",
+    "license_source_url",
+    "author_credit",
+    "attribution_line",
+    "source_url",
+    "sha256",
+];
+
+/// One parsed INDEX.tsv data row, before it becomes a
+/// LibraryRow (kept separate so a malformed row can be counted
+/// and skipped without touching the store).
+struct IndexRow {
+    file: String,
+    pack: String,
+    category: String,
+    tags: Vec<String>,
+    duration_sec: Option<f64>,
+    intensity: Option<String>,
+    license: String,
+    license_source_url: Option<String>,
+    author_credit: Option<String>,
+    attribution_line: Option<String>,
+    source_url: Option<String>,
+    sha256: Option<String>,
+}
+
+/// Parse an INDEX.tsv in the §5 schema. Returns the rows, the
+/// count of skipped malformed lines (wrong column count), and
+/// the count of rows whose non-empty duration did not parse
+/// (carried as None, counted — never silently dropped).
+fn parse_index_tsv(text: &str) -> TororiResult<(Vec<IndexRow>, usize, usize)> {
+    let mut lines = text.lines();
+    let header = lines
+        .next()
+        .ok_or_else(|| TororiError::new("library_invalid", "INDEX.tsv is empty"))?;
+    if header.trim_end_matches('\r') != INDEX_COLUMNS.join("\t") {
+        return Err(TororiError::new(
+            "library_invalid",
+            "INDEX.tsv header does not match the §5 catalog schema — refusing to guess column meanings",
+        ));
+    }
+    let opt = |cells: &Vec<&str>, i: usize| -> Option<String> {
+        if cells[i].is_empty() {
+            None
+        } else {
+            Some(cells[i].to_string())
+        }
+    };
+    let mut rows = Vec::new();
+    let mut malformed = 0usize;
+    let mut bad_duration = 0usize;
+    for line in lines {
+        let line = line.trim_end_matches('\r');
+        if line.is_empty() {
+            continue;
+        }
+        let cells: Vec<&str> = line.split('\t').collect();
+        if cells.len() != INDEX_COLUMNS.len() {
+            malformed += 1;
+            continue;
+        }
+        let duration_sec = match opt(&cells, 4) {
+            Some(v) => match v.parse::<f64>() {
+                Ok(d) => Some(d),
+                Err(_) => {
+                    bad_duration += 1;
+                    None
+                }
+            },
+            None => None,
+        };
+        rows.push(IndexRow {
+            file: cells[0].to_string(),
+            pack: cells[1].to_string(),
+            category: cells[2].to_string(),
+            tags: cells[3]
+                .split(';')
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(str::to_string)
+                .collect(),
+            duration_sec,
+            intensity: opt(&cells, 5),
+            license: cells[6].to_string(),
+            license_source_url: opt(&cells, 7),
+            author_credit: opt(&cells, 8),
+            attribution_line: opt(&cells, 9),
+            source_url: opt(&cells, 10),
+            sha256: opt(&cells, 11),
+        });
+    }
+    Ok((rows, malformed, bad_duration))
+}
+
+/// The staged-pack INDEX import (skill §5 catalogue, §6 lane):
+/// read a staged pack tree's INDEX.tsv — the catalogue of
+/// record, already carrying per-row sha256, duration, licence
+/// text and attribution lines — and merge its rows into the
+/// store. Re-ingest refreshes a pack: rows already held for a
+/// pack named in the INDEX are replaced, every other pack's
+/// rows are untouched, and a duplicate (pack, file) inside one
+/// INDEX is skipped and counted. Licence state is classified
+/// from each row's captured licence text by the same
+/// classify_license the per-file-capture route uses — never
+/// rounded up. The pack tree is read, never modified, and no
+/// audio moves: a row's library_path points at the staged file,
+/// and fetch re-verifies its sha256 at pull time.
+pub fn ingest_index_tsv(
+    paths: &Paths,
+    pack_dir: &std::path::Path,
+) -> TororiResult<(LibraryStore, Value)> {
+    let index_path = pack_dir.join("INDEX.tsv");
+    let text = std::fs::read_to_string(&index_path).map_err(|e| {
+        TororiError::new("io", format!("cannot read {}: {e}", index_path.display()))
+    })?;
+    let (parsed, malformed, bad_duration) = parse_index_tsv(&text)?;
+    let rows_read = parsed.len();
+    let mut packs: Vec<String> = Vec::new();
+    for row in &parsed {
+        if !packs.contains(&row.pack) {
+            packs.push(row.pack.clone());
+        }
+    }
+    let mut store = LibraryStore::load(paths)?;
+    store.rows.retain(|r| !packs.contains(&r.pack));
+    let mut seen: std::collections::HashSet<(String, String)> = store
+        .rows
+        .iter()
+        .map(|r| (r.pack.clone(), r.file.clone()))
+        .collect();
+    let mut states = (0usize, 0usize, 0usize); // cleared, not, undetermined
+    let mut imported = 0usize;
+    let mut duplicates = 0usize;
+    for row in parsed {
+        if !seen.insert((row.pack.clone(), row.file.clone())) {
+            duplicates += 1;
+            continue;
+        }
+        let state = classify_license(&row.license);
+        match state {
+            LicenseState::Cleared => states.0 += 1,
+            LicenseState::NotCleared => states.1 += 1,
+            LicenseState::Undetermined => states.2 += 1,
+        }
+        let library_path = pack_dir.join(&row.file).display().to_string();
+        store.rows.push(LibraryRow {
+            file: row.file,
+            pack: row.pack,
+            category: row.category,
+            tags: row.tags,
+            duration_sec: row.duration_sec,
+            intensity: row.intensity,
+            license: row.license,
+            license_state: state,
+            license_source_url: row.license_source_url,
+            author_credit: row.author_credit,
+            attribution_line: row.attribution_line,
+            source_url: row.source_url,
+            sha256: row.sha256,
+            library_path,
+        });
+        imported += 1;
+    }
+    store.save(paths)?;
+    let total_rows = store.rows.len();
+    Ok((
+        store,
+        json!({
+            "packs": packs,
+            "rows_read": rows_read,
+            "imported": imported,
+            "duplicates_skipped": duplicates,
+            "malformed_skipped": malformed,
+            "bad_duration": bad_duration,
+            "states": {
+                "CLEARED": states.0,
+                "NOT CLEARED": states.1,
+                "UNDETERMINED": states.2,
+            },
+            "total_rows": total_rows,
+            "index": index_path.display().to_string(),
+        }),
+    ))
+}
+
 /// The voice-pack INDEX backfill (brief T2, skill §7): walk the
 /// staged OpenNSFW voice tree read-only; one row per clip with
 /// sha256 + duration + licence state computed. Performer credit
@@ -669,6 +864,143 @@ mod tests {
             );
             assert!(out.is_err(), "{state:?} must refuse");
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn index_fixture(rows: &[&str]) -> String {
+        let mut text = INDEX_COLUMNS.join("\t");
+        text.push('\n');
+        for row in rows {
+            text.push_str(row);
+            text.push('\n');
+        }
+        text
+    }
+
+    fn write_pack(root: &std::path::Path, name: &str, tsv: &str) -> std::path::PathBuf {
+        let dir = root.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("INDEX.tsv"), tsv).unwrap();
+        dir
+    }
+
+    #[test]
+    fn index_tsv_import_classifies_and_carries_attribution() {
+        let root = std::env::temp_dir().join(format!("torori-idx-{}", std::process::id()));
+        let paths = Paths::resolve(None, Some(root.clone()));
+        paths.ensure_state_dirs().unwrap();
+        let va_row = [
+            "OpenNSFW VA/Female/Perf A/clip one.mp3",
+            "OpenNSFW Voice Pack",
+            "Breathing",
+            "panting;processed",
+            "1.5",
+            "1-low intensity",
+            "CC BY 4.0 (Voice Pack Terms PDF)",
+            "in-bundle README",
+            "Perf A",
+            "OpenNSFW Voice Pack (@OpenNSFWSP); performer: Perf A",
+            "https://opennsfw.carrd.co/",
+            "abc123",
+        ]
+        .join("\t");
+        let nc_row = [
+            "some/nc.wav",
+            "OpenNSFW Voice Pack",
+            "Misc",
+            "",
+            "",
+            "",
+            "CC BY-NC 4.0",
+            "",
+            "Perf B",
+            "",
+            "",
+            "",
+        ]
+        .join("\t");
+        let tsv = index_fixture(&[&va_row, &nc_row, "too\tfew\tcells"]);
+        let pack_dir = write_pack(&root, "pack-a", &tsv);
+        let (_store, report) = ingest_index_tsv(&paths, &pack_dir).unwrap();
+        assert_eq!(report["rows_read"], 2);
+        assert_eq!(report["imported"], 2);
+        assert_eq!(report["malformed_skipped"], 1);
+        assert_eq!(report["states"]["CLEARED"], 1);
+        assert_eq!(report["states"]["NOT CLEARED"], 1);
+        let store = LibraryStore::load(&paths).unwrap();
+        let row = store
+            .find(
+                "OpenNSFW Voice Pack",
+                "OpenNSFW VA/Female/Perf A/clip one.mp3",
+            )
+            .unwrap();
+        assert_eq!(row.license_state, LicenseState::Cleared);
+        assert_eq!(
+            row.tags,
+            vec!["panting".to_string(), "processed".to_string()]
+        );
+        assert_eq!(row.duration_sec, Some(1.5));
+        assert_eq!(
+            row.attribution_line.as_deref(),
+            Some("OpenNSFW Voice Pack (@OpenNSFWSP); performer: Perf A")
+        );
+        assert!(
+            row.library_path
+                .ends_with("pack-a/OpenNSFW VA/Female/Perf A/clip one.mp3")
+        );
+        let nc = store.find("OpenNSFW Voice Pack", "some/nc.wav").unwrap();
+        assert_eq!(nc.license_state, LicenseState::NotCleared);
+        assert!(nc.decide().is_err(), "an NC row must never fetch");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn index_tsv_reingest_replaces_pack_and_keeps_others() {
+        let root = std::env::temp_dir().join(format!("torori-idx2-{}", std::process::id()));
+        let paths = Paths::resolve(None, Some(root.clone()));
+        paths.ensure_state_dirs().unwrap();
+        let mk = |file: &str, pack: &str| {
+            [
+                file, pack, "Cat", "", "1.0", "", "CC0 1.0", "", "Auth", "Attr", "", "ff00",
+            ]
+            .join("\t")
+        };
+        let dir_a = write_pack(
+            &root,
+            "pa",
+            &index_fixture(&[&mk("a/one.wav", "Pack A"), &mk("a/two.wav", "Pack A")]),
+        );
+        let dir_b = write_pack(&root, "pb", &index_fixture(&[&mk("b/one.wav", "Pack B")]));
+        ingest_index_tsv(&paths, &dir_a).unwrap();
+        ingest_index_tsv(&paths, &dir_b).unwrap();
+        // Re-ingest Pack A with a single changed row set.
+        let dir_a2 = write_pack(&root, "pa2", &index_fixture(&[&mk("a/one.wav", "Pack A")]));
+        let (_store, report) = ingest_index_tsv(&paths, &dir_a2).unwrap();
+        assert_eq!(report["total_rows"], 2);
+        let store = LibraryStore::load(&paths).unwrap();
+        assert_eq!(store.rows.len(), 2);
+        assert!(
+            store.find("Pack B", "b/one.wav").is_ok(),
+            "other packs survive a re-ingest"
+        );
+        assert!(
+            store.find("Pack A", "a/two.wav").is_err(),
+            "stale rows are replaced, not kept"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn index_tsv_refuses_a_foreign_header() {
+        let root = std::env::temp_dir().join(format!("torori-idx3-{}", std::process::id()));
+        let paths = Paths::resolve(None, Some(root.clone()));
+        paths.ensure_state_dirs().unwrap();
+        let dir = write_pack(&root, "bad", "name\tlicence\nx\ty\n");
+        let out = ingest_index_tsv(&paths, &dir);
+        assert!(
+            out.is_err(),
+            "a foreign schema must be refused, not guessed"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }
