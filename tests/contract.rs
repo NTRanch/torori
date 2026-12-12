@@ -146,6 +146,7 @@ fn every_tool_is_annotated_with_a_properties_schema() {
     // All stages: 1 + 4 + 4 + 5 + 3 + 2 = 19 tools.
     assert_eq!(tools.len(), 19, "tools: {tools:?}");
     for tool in tools {
+        assert_eq!(tool["outputSchema"]["type"], "object", "tool: {tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "tool: {tool}");
         assert!(
             tool["inputSchema"]["properties"].is_object(),
@@ -194,9 +195,45 @@ fn unknown_tool_is_a_protocol_error() {
 }
 
 #[test]
-fn unknown_method_and_malformed_lines_get_protocol_errors() {
+fn empty_list_methods_answer_empty_lists_not_method_not_found() {
     let mut s = spawn();
     let resp = s.request(1, "prompts/list", json!({}));
+    assert_eq!(resp["result"]["prompts"], json!([]), "prompts/list: {resp}");
+    let resp = s.request(2, "resources/templates/list", json!({}));
+    assert_eq!(
+        resp["result"]["resourceTemplates"],
+        json!([]),
+        "resources/templates/list: {resp}"
+    );
+}
+
+#[test]
+fn discover_carries_the_server_instructions() {
+    let mut s = spawn();
+    let resp = s.request(1, "server/discover", json!({}));
+    let instructions = resp["result"]["instructions"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no instructions in discover: {resp}"));
+    assert_eq!(instructions.chars().count(), 1619, "instructions: {resp}");
+    assert!(
+        instructions.starts_with("Start with torori_status"),
+        "instructions: {resp}"
+    );
+}
+
+#[test]
+fn status_call_returns_structured_content_matching_the_text_payload() {
+    let mut s = spawn();
+    let resp = s.call(1, "torori_status", json!({}));
+    let structured = &resp["result"]["structuredContent"];
+    assert!(structured.is_object(), "structuredContent: {resp}");
+    assert_eq!(structured, &Session::payload(&resp), "call: {resp}");
+}
+
+#[test]
+fn unknown_method_and_malformed_lines_get_protocol_errors() {
+    let mut s = spawn();
+    let resp = s.request(1, "bogus/method", json!({}));
     assert_eq!(resp["error"]["code"], -32601, "unknown method: {resp}");
     s.send_raw("this is not json");
     let resp = s.read();
