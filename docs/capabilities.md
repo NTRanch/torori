@@ -111,9 +111,9 @@
 
 ## 1. Instructions
 
-- **Current state: none.**
-  - A live `server/discover` against the installed server (full profile) returns `supportedVersions`, `capabilities`, and `serverInfo` — no `instructions`.
-  - In source, `get_info` (`src/server.rs`, `impl ServerHandler for TororiServer`) builds server info and capabilities only; no instructions are set anywhere in the tree at `9e9cc62`.
+- **Current state: WIRED on branch `pax/torori-mcp-features-20261211` (2026-12-11).**
+  - The §1 draft below is entered verbatim as `INSTRUCTIONS` in `src/server.rs` and set in `get_info`; a live probe of the branch build (full profile) returns it in `server/discover` — 1,619 chars, first line 213 chars, verified.
+  - At the installed server of record (`9e9cc62`) there were none: a live `server/discover` returned `supportedVersions`, `capabilities`, and `serverInfo` — no `instructions`, and `get_info` set none.
 - **Counts:** 1,619 chars total; first line 213 chars.
 - **Cite:** [MCP schema — `instructions` on the discover/initialize result](https://modelcontextprotocol.io/specification/2026-07-28/schema)
 - **What you enter:**
@@ -364,8 +364,9 @@
 
 ## 5. Structured-output candidates
 
-- **The finding is the plain form of the gap:**
-  - No tool returns `structuredContent`, and none declares an `outputSchema`.
+- **Status: WIRED on branch `pax/torori-mcp-features-20261211` (2026-12-11)** — `text_result()` now sets `structured_content` on success results (error results stay text-only, per below), `output_schema()` in `src/server.rs` declares a per-tool `outputSchema` pinned from each handler's actual return, and a live probe verifies 19/19 tools declaring `outputSchema` and calls returning `structuredContent` equal to the text payload. One pin corrected against source: `torori_pair_validate`'s `armed_grade` is a **boolean** (`pairs::violations_json`: `violations.is_empty()`), not the string sketched in Candidate 4 below.
+- **The finding was the plain form of the gap (at `9e9cc62`):**
+  - No tool returned `structuredContent`, and none declared an `outputSchema`.
   - Every handler already produces a structured `serde_json::Value` — `dispatch()` in `src/server.rs` returns `Result<Value, TororiError>` for all 19 tools.
   - The wrapper then discards the shape: `text_result()` serializes the Value into a single text content block (`CallToolResult::success(vec![ContentBlock::text(value.to_string())])`), with no `structured_content` set.
   - Failures are `isError` results carrying the typed `{"error":{"code","message"}}` payload as text — by design, and correctly so.
@@ -420,15 +421,15 @@
 
 ## 6. Gaps summary — the backlog this doc creates, ordered by value
 
-- **1. No `instructions`.**
-  - The highest-leverage gap: every client session currently meets torori as a bare tool list, and its non-obvious rules (search-first, CLEARED-only fetch, validate-before-ingest, the ear-verdict gate, the silence rule, refusal semantics) are exactly what the field exists to carry.
-  - Fix: set the §1 string in `get_info`. One string, no surface change.
-- **2. `structuredContent` on 0 of 19 tools and `outputSchema` declared on 0 of 19, while every handler already returns a structured `Value`.**
-  - The shape exists at `dispatch()` and is thrown away by `text_result()`, so every client must re-parse text to consume counts, verdicts, and receipts as data.
-  - Fix: emit `structured_content` in the one wrapper, then pin and declare per-tool schemas, status/search/verdict surfaces first (§5).
-- **3. `prompts/list` and `resources/templates/list` answer `-32601 method not found` instead of empty lists.**
-  - The capabilities are correctly undeclared, but a client that probes anyway gets a protocol error where peer servers (e.g. bloch) return `[]` — enough to make a strict client treat the server as malformed rather than prompt-less.
-  - Fix: implement the two list handlers returning empty lists, or confirm the SDK's era behaviour is the fleet standard and record it — either way, decide deliberately instead of by default.
+- **1. No `instructions`. — RESOLVED on `pax/torori-mcp-features-20261211` (2026-12-11).**
+  - The highest-leverage gap: every client session met torori as a bare tool list, and its non-obvious rules (search-first, CLEARED-only fetch, validate-before-ingest, the ear-verdict gate, the silence rule, refusal semantics) are exactly what the field exists to carry.
+  - Fix applied: the §1 string is set in `get_info` (verified live, §1).
+- **2. `structuredContent` on 0 of 19 tools and `outputSchema` declared on 0 of 19, while every handler already returns a structured `Value`. — RESOLVED on the same branch.**
+  - The shape existed at `dispatch()` and was thrown away by `text_result()`, so every client had to re-parse text to consume counts, verdicts, and receipts as data.
+  - Fix applied: `structured_content` emitted in the one wrapper (success only) and per-tool schemas pinned from handler returns and declared (§5).
+- **3. `prompts/list` and `resources/templates/list` answer `-32601 method not found` instead of empty lists. — RESOLVED on the same branch.**
+  - The capabilities are correctly undeclared, but a client that probed anyway got a protocol error where peer servers (e.g. bloch) return `[]` — enough to make a strict client treat the server as malformed rather than prompt-less.
+  - Fix applied: the era guard forwards both methods and the handler returns empty lists (the -32601 came from the guard's allowlist, not the SDK, whose defaults already answer empty); verified live.
 - **4. DIVERGENCE — the installed surface does not exist on local `main`.**
   - The installed 1.0.2 was generated from `9e9cc62`, which sits on `origin/main` and `pax/landing-torori-live4-final` but is NOT an ancestor of local `main` (`cdafbbc`).
   - Local `main` lacks `src/app.rs` entirely: a rebuild from it silently drops the extensions declaration, the board resource, and the `torori_catalogue_stats` `_meta.ui` link while the card and specs keep advertising them.

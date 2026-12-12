@@ -20,7 +20,9 @@
 //!   connection and the process stay up, so a probe can continue
 //!   with modern frames.
 //! - unknown methods → `-32601`; only `server/discover`, `ping`,
-//!   `tools/list`, `resources/list`, `tools/call`, and
+//!   `tools/list`, `resources/list`, `tools/call`,
+//!   `prompts/list`, `resources/templates/list` (both answer
+//!   empty lists in the handler — capability doc §6 gap 3), and
 //!   shape-validated `resources/read` frames are forwarded (the
 //!   two resource methods arrived with the MCP Apps surface,
 //!   SEP-1865: the board is a `ui://` resource).
@@ -192,9 +194,12 @@ fn classify(line: &[u8]) -> Action {
                 .map_or(Value::Null, |v| Value::String(v.to_string()));
             Action::Respond(unsupported_version_frame(id, requested))
         }
-        "server/discover" | "ping" | "tools/list" | "resources/list" => {
-            Action::Forward(normalize_params(value))
-        }
+        "server/discover"
+        | "ping"
+        | "tools/list"
+        | "resources/list"
+        | "prompts/list"
+        | "resources/templates/list" => Action::Forward(normalize_params(value)),
         "tools/call" => Action::Forward(normalize_call(value)),
         "resources/read" => match validate_read(object) {
             Ok(()) => Action::Forward(value),
@@ -508,8 +513,21 @@ mod tests {
     }
 
     #[test]
+    fn empty_list_methods_forward_to_the_handler() {
+        for frame in [
+            "{\"id\":1,\"method\":\"prompts/list\",\"params\":{}}",
+            "{\"id\":2,\"method\":\"resources/templates/list\",\"params\":{}}",
+        ] {
+            match classify_str(frame) {
+                Action::Forward(_) => {}
+                other => panic!("expected forward for {frame}, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
     fn unknown_methods_are_method_not_found() {
-        match classify_str("{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"prompts/list\"}") {
+        match classify_str("{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"bogus/method\"}") {
             Action::Respond(f) => {
                 assert_eq!(f["error"]["code"], METHOD_NOT_FOUND);
                 assert_eq!(f["error"]["message"], "method not found");

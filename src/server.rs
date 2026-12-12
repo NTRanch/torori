@@ -29,9 +29,10 @@ use std::sync::{Arc, Mutex};
 use mcp_derive::ToolDefinitions;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ExtensionCapabilities,
-    Implementation, InitializeResult, ListResourcesResult, ListToolsResult, PaginatedRequestParams,
-    ProtocolVersion, ReadResourceRequestParams, ReadResourceResult, ResourceContents,
-    ServerCapabilities, Tool, ToolAnnotations,
+    Implementation, InitializeResult, ListPromptsResult, ListResourceTemplatesResult,
+    ListResourcesResult, ListToolsResult, PaginatedRequestParams, ProtocolVersion,
+    ReadResourceRequestParams, ReadResourceResult, ResourceContents, ServerCapabilities, Tool,
+    ToolAnnotations,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -78,6 +79,112 @@ fn spec(
         destructive,
         idempotent,
         timeout_secs,
+    }
+}
+
+/// Server instructions (capability doc §1, wired 2026-12-11):
+/// 1,619 chars total, first line 213 chars. The doc is the
+/// drafting record; this string is the entered text, verbatim.
+pub const INSTRUCTIONS: &str = "Start with torori_status, then search before you act: torori_catalogue_search / torori_library_search / torori_voice_list first — never fetch, ingest, generate, or render for something the catalogue already holds.\nTorori is the NTRanch sound MCP (full profile, 19 tools): the sound catalogue, the OpenNSFW library lane, cue bundles and TriggerPair validation, the VoiceIdentity registry, deterministic DSP SFX, and Route C composition assembly. It returns file refs and QC metrics only — nothing is ever played (the silence rule); the Owner's ear is the only admission gate.\nFetch only CLEARED library rows with torori_library_fetch (one file, attribution appended in the same call). UNDETERMINED is never rounded up to CLEARED, and NOT CLEARED always refuses — do not route around a licence refusal.\nValidate before you ingest: torori_bundle_validate before torori_bundle_ingest, torori_pair_validate before shipping a pair. Unvalidated bundles are invisible to generation tools.\nLeave GENERATED only with an ear_verdict {verdict, admitted_by}; generated voice takes stay UNGRADED until the Owner's ear admits them. Provenance class is never overwritten.\nIf the task is not about sounds, voices, cues, or this catalogue, do not call torori at all.\nRead every refusal by its code in the {\"error\":{\"code\",\"message\"}} payload and stop: a refusal is the gate working, not an error to retry around. A timeout arrives the same way with code \"timeout\".\nUse slugs, (pack, file) pairs, bundle ids, and asset_ids exactly as search/list tools return them. If one does not resolve, search again; never invent or approximate an id.";
+
+/// The paginated envelope every list/search handler returns
+/// (`crate::util::Page::apply`): pinned from that one site.
+fn page_output_schema() -> Value {
+    json!({"type": "object", "properties": {
+        "items": {"type": "array", "items": {"type": "object"}},
+        "total": {"type": "integer"}, "offset": {"type": "integer"},
+        "limit": {"type": "integer"}, "returned": {"type": "integer"},
+        "truncated": {"type": "boolean"}
+    }, "required": ["items", "total", "offset", "limit", "returned", "truncated"]})
+}
+
+/// The catalogue-entry shape (`Catalogue::entry_json`), returned
+/// by torori_catalogue_get and torori_catalogue_transition.
+fn entry_output_schema() -> Value {
+    json!({"type": "object", "properties": {
+        "slug": {"type": "string"}, "title": {"type": "string"},
+        "kind": {"type": "string"}, "brief": {"type": "string"},
+        "description": {"type": "string"},
+        "assets": {}, "coupling": {}, "source": {},
+        "status": {"type": "string"}, "status_note": {},
+        "pair": {}, "form": {}, "origin_status": {},
+        "generated": {}, "ear_admission": {}
+    }, "required": ["slug", "title", "kind", "status"]})
+}
+
+/// Per-tool `outputSchema`, pinned from each handler's actual
+/// return value (capability doc §5, wired 2026-12-11). Every
+/// handler returns an object, so every schema is an object
+/// schema; fields typed only where the return site fixes them.
+fn output_schema(name: &str) -> Value {
+    match name {
+        "torori_status" => json!({"type": "object", "properties": {
+            "name": {"type": "string"}, "version": {"type": "string"},
+            "protocol": {"type": "string"}, "tool_profile": {"type": "string"},
+            "counts": {"type": "object"}, "lanes": {"type": "object"},
+            "silence_rule": {"type": "string"}
+        }, "required": ["name", "version", "protocol", "tool_profile", "counts", "lanes", "silence_rule"]}),
+        "torori_catalogue_search"
+        | "torori_library_search"
+        | "torori_library_manifest"
+        | "torori_bundle_list"
+        | "torori_pair_list"
+        | "torori_voice_list" => page_output_schema(),
+        "torori_catalogue_get" | "torori_catalogue_transition" => entry_output_schema(),
+        "torori_catalogue_stats" => json!({"type": "object", "properties": {
+            "total": {"type": "integer"}, "by_kind": {"type": "object"},
+            "by_status": {"type": "object"}, "with_pair": {"type": "integer"},
+            "with_form": {"type": "integer"}
+        }, "required": ["total", "by_kind", "by_status", "with_pair", "with_form"]}),
+        "torori_library_fetch" => json!({"type": "object", "properties": {
+            "project_file": {"type": "string"}, "sha256": {"type": "string"},
+            "attribution": {"type": "object"}
+        }, "required": ["project_file", "sha256", "attribution"]}),
+        "torori_library_ingest" => json!({"type": "object", "properties": {
+            "pack": {"type": "string"}, "added": {"type": "integer"},
+            "states": {"type": "object"}, "total_rows": {"type": "integer"}
+        }, "required": ["pack", "added", "states", "total_rows"]}),
+        "torori_bundle_validate" => json!({"type": "object", "properties": {
+            "bundle_id": {"type": "string"}, "valid": {"type": "boolean"},
+            "content_hash": {"type": "string"}, "cues": {"type": "integer"},
+            "pairs": {"type": "integer"}, "assets": {"type": "integer"}
+        }, "required": ["bundle_id", "valid", "content_hash", "cues", "pairs", "assets"]}),
+        "torori_bundle_ingest" => json!({"type": "object", "properties": {
+            "bundle_id": {"type": "string"}, "content_hash": {"type": "string"},
+            "idempotent": {"type": "boolean"}, "cues": {"type": "integer"},
+            "pairs": {"type": "integer"}, "stored_dir": {"type": "string"}
+        }, "required": ["bundle_id", "content_hash", "idempotent", "cues", "pairs", "stored_dir"]}),
+        // Actual return (pairs::violations_json): armed_grade is a
+        // boolean (violations.is_empty()), not the string the
+        // capability doc's §5 sketch guessed — pinned as boolean.
+        "torori_pair_validate" => json!({"type": "object", "properties": {
+            "armed_grade": {"type": "boolean"},
+            "violations": {"type": "array", "items": {"type": "object"}}
+        }, "required": ["armed_grade", "violations"]}),
+        "torori_voice_generate" => json!({"type": "object", "properties": {
+            "identity_ref": {"type": "string"}, "lock_state": {"type": "string"},
+            "slot_class": {"type": "string"}, "model": {}, "weights_sha256": {},
+            "driver_sample_rate": {},
+            "assets": {"type": "array", "items": {"type": "object"}},
+            "grading": {"type": "string"}
+        }, "required": ["identity_ref", "slot_class", "assets", "grading"]}),
+        "torori_voice_qc" => json!({"type": "object", "properties": {
+            "asset_id": {"type": "string"}, "manifest_complete": {"type": "boolean"},
+            "manifest_problems": {"type": "array"}, "grading": {"type": "string"},
+            "qc": {"type": "object"}, "golden_delta": {}
+        }, "required": ["asset_id", "manifest_complete", "manifest_problems", "qc"]}),
+        "torori_sfx_render" => json!({"type": "object", "properties": {
+            "asset_id": {"type": "string"}, "file": {"type": "string"},
+            "sha256": {"type": "string"}, "determinism_class": {"type": "string"},
+            "qc": {"type": "object"}
+        }, "required": ["asset_id", "file", "sha256", "determinism_class", "qc"]}),
+        "torori_comp_assemble" => json!({"type": "object", "properties": {
+            "asset_id": {"type": "string"}, "file": {"type": "string"},
+            "sha256": {"type": "string"}, "shipped_form": {},
+            "gate": {"type": "object"}, "qc": {"type": "object"},
+            "note": {"type": "string"}
+        }, "required": ["asset_id", "file", "sha256", "gate", "qc"]}),
+        _ => json!({"type": "object"}),
     }
 }
 
@@ -276,6 +383,9 @@ fn tool_definitions(profile: &ToolProfile) -> Vec<Tool> {
                 Some(false),
             );
             let mut tool = Tool::new(s.name, s.description, map).with_annotations(annotations);
+            if let Value::Object(output_map) = output_schema(s.name) {
+                tool = tool.with_raw_output_schema(Arc::new(output_map));
+            }
             // The Apps board's discovery link (SEP-1865) rides the
             // primary backing tool's DEFINITION, where hosts read
             // it from tools/list. Nothing about the tool's results
@@ -293,7 +403,14 @@ fn text_result(value: &Value, is_error: bool) -> CallToolResult {
     if is_error {
         CallToolResult::error(content)
     } else {
-        CallToolResult::success(content)
+        // structuredContent alongside the text (capability doc
+        // §5): the handler's Value is the payload, emitted as
+        // data as well as text. Error results stay text-only —
+        // the typed {error:{code,message}} payload is parsed by
+        // code, per the doc.
+        let mut result = CallToolResult::success(content);
+        result.structured_content = Some(value.clone());
+        result
     }
 }
 
@@ -385,6 +502,7 @@ impl ServerHandler for TororiServer {
         capabilities.extensions = Some(extensions);
         info.capabilities = capabilities;
         info.server_info = server_info;
+        info.instructions = Some(INSTRUCTIONS.to_string());
         info
     }
 
@@ -401,6 +519,26 @@ impl ServerHandler for TororiServer {
             tools: tool_definitions(&self.profile),
             ..Default::default()
         })
+    }
+
+    async fn list_prompts(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListPromptsResult, ErrorData> {
+        // No prompts are defined (capability doc §2): answer an
+        // empty list, never -32601 (doc §6 gap 3).
+        Ok(ListPromptsResult::default())
+    }
+
+    async fn list_resource_templates(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourceTemplatesResult, ErrorData> {
+        // The one resource is a fixed URI with no template
+        // variables (capability doc §4): empty list, as above.
+        Ok(ListResourceTemplatesResult::default())
     }
 
     async fn list_resources(
