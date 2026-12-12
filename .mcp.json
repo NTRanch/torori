@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "torori": {
+      "command": "/opt/torori/bin/torori",
+      "args": [
+        "--profile",
+        "full"
+      ]
+    }
+  }
+}
