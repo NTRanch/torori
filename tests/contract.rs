@@ -304,8 +304,17 @@ fn stdin_eof_after_slow_comp_call_still_delivers_the_response() {
     )
     .unwrap();
 
+    // torori_comp_assemble is a full-profile tool: a bare launch serves
+    // the core profile only (D-934), where this call is unknown_tool.
     let mut child = Command::new(env!("CARGO_BIN_EXE_torori"))
-        .args(["--data", &data, "--root", root.to_str().unwrap()])
+        .args([
+            "--data",
+            &data,
+            "--root",
+            root.to_str().unwrap(),
+            "--profile",
+            "full",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
