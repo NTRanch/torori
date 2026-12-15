@@ -2,3 +2,7 @@
 /target
 result
 .direnv/
+
+# SCIP index (generated on demand by `just scip`; never committed)
+index.scip
+.scip/
