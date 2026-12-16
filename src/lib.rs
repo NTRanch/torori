@@ -22,6 +22,7 @@ pub mod comp;
 pub mod conditioning;
 pub mod cuetable;
 pub mod error;
+pub mod fileconfig;
 pub mod guard;
 pub mod library;
 pub mod manifest;

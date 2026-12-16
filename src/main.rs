@@ -322,6 +322,13 @@ fn ingest_voice_records_verb(args: &[String]) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    // A config file that exists but does not parse refuses every
+    // launch shape (see fileconfig): configuration is never
+    // guessed at.
+    if let Err(e) = torori::fileconfig::load() {
+        eprintln!("torori: {e}");
+        return ExitCode::FAILURE;
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("backfill-voice-pack") {
         return backfill_verb(&args[1..]);

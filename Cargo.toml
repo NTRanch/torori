@@ -14,6 +14,7 @@ resolver = "3"
 torori-derive = { path = "crates/torori-derive", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = "0.9"
 ron = "0.8"
 sha2 = "0.10"
 # Fleet pin (D-113): one rmcp version across every estate server;

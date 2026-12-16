@@ -30,7 +30,7 @@ use crate::util::{arg_str, sha256_hex};
 
 /// Lane posture for `torori_status`.
 pub fn lane_state() -> &'static str {
-    if std::env::var_os("TORORI_QWEN_DRIVER").is_some() {
+    if matches!(crate::fileconfig::qwen_driver(), Ok(Some(_))) {
         "driver-configured"
     } else {
         "driver-unconfigured"
@@ -147,17 +147,20 @@ pub fn generate(paths: &Paths, voices: &VoiceRegistry, args: &Value) -> TororiRe
     if let Some(instruction) = &conditioning.instruction {
         screen_text(instruction)?;
     }
-    let driver_cmd = std::env::var("TORORI_QWEN_DRIVER").map_err(|_| {
-        TororiError::new(
-            "lane_unconfigured",
-            "the Qwen3-TTS driver is not configured: set TORORI_QWEN_DRIVER to the driver command (see tools/qwen_driver.py)",
-        )
-    })?;
+    let driver_cmd = crate::fileconfig::qwen_driver()
+        .ok()
+        .flatten()
+        .ok_or_else(|| {
+            TororiError::new(
+                "lane_unconfigured",
+                "the Qwen3-TTS driver is not configured: set TORORI_QWEN_DRIVER or qwen_driver in torori.toml to the driver command (see tools/qwen_driver.py)",
+            )
+        })?;
     let parts: Vec<&str> = driver_cmd.split_whitespace().collect();
     if parts.is_empty() {
         return Err(TororiError::new(
             "lane_unconfigured",
-            "TORORI_QWEN_DRIVER is empty",
+            "the Qwen3-TTS driver command is empty",
         ));
     }
     let base_seed = conditioning.seed.unwrap_or(34001);

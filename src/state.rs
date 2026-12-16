@@ -21,13 +21,21 @@ pub struct Paths {
 }
 
 impl Paths {
-    /// Resolve roots from CLI overrides and the environment.
+    /// Resolve roots from CLI overrides, the environment, and
+    /// the config file (`$XDG_CONFIG_HOME/torori/torori.toml`),
+    /// in that precedence order. A config file that exists but
+    /// does not parse refuses resolution (see `fileconfig`).
     pub fn resolve(data_flag: Option<PathBuf>, root_flag: Option<PathBuf>) -> Paths {
+        let file = crate::fileconfig::load().ok();
+        let file_data = file.and_then(|f| f.data_dir.as_ref().map(PathBuf::from));
+        let file_state = file.and_then(|f| f.state_dir.as_ref().map(PathBuf::from));
         let data_dir = data_flag
             .or_else(|| std::env::var_os("TORORI_DATA_DIR").map(PathBuf::from))
+            .or_else(|| file_data)
             .unwrap_or_else(default_data_dir);
         let state_dir = root_flag
             .or_else(|| std::env::var_os("TORORI_ROOT").map(PathBuf::from))
+            .or_else(|| file_state)
             .unwrap_or_else(default_state_dir);
         Paths {
             data_dir,
