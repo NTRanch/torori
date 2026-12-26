@@ -69,10 +69,11 @@ struct Pack {
 /// The pack table, alphabetical by pack name, named after
 /// torori's real surface families (brief §1/§3): the OpenNSFW
 /// library lane, GAP5 pair validation + cue-bundle ingest, the
-/// Qwen3-TTS voice lane, the deterministic DSP SFX lane, and the
-/// Route C comp lane. A new group joins exactly one pack here in
-/// the same change that registers it; the server tests fail
-/// until it does.
+/// Qwen3-TTS voice lane, the deterministic DSP SFX lane, the
+/// Route C comp lane, and the torori-enhance speech-enhancement
+/// lane. A new group joins exactly one pack here in the same
+/// change that registers it; the server tests fail until it
+/// does.
 const PACKS: &[Pack] = &[
     Pack {
         name: "bundles",
@@ -81,6 +82,10 @@ const PACKS: &[Pack] = &[
     Pack {
         name: "comp",
         groups: &["comp"],
+    },
+    Pack {
+        name: "enhance",
+        groups: &["enhance"],
     },
     Pack {
         name: "library",

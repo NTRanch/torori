@@ -21,6 +21,7 @@ pub mod catalogue;
 pub mod comp;
 pub mod conditioning;
 pub mod cuetable;
+pub mod enhance;
 pub mod error;
 pub mod fileconfig;
 pub mod guard;
@@ -97,6 +98,7 @@ impl TororiState {
                 "qwen_tts": voice::lane_state(),
                 "dsp_sfx": "available",
                 "route_c_comp": "available",
+                "speech_enhance": enhance::lane_state(),
             },
             "silence_rule": "enforced: no playback path exists in this codebase; outputs are files + metrics only",
         })

@@ -27,6 +27,9 @@ pub struct FileConfig {
     pub state_dir: Option<String>,
     /// Qwen3-TTS driver command prefix; mirrors `TORORI_QWEN_DRIVER`.
     pub qwen_driver: Option<String>,
+    /// torori-enhance weights directory; mirrors
+    /// `TORORI_ENHANCE_WEIGHTS`.
+    pub enhance_weights: Option<String>,
 }
 
 /// The default config path for the given homes (pure, for tests):
@@ -77,6 +80,19 @@ pub fn qwen_driver() -> TororiResult<Option<String>> {
         return Ok(Some(value.to_string_lossy().into_owned()));
     }
     Ok(load()?.qwen_driver.clone())
+}
+
+/// The resolved torori-enhance weights directory:
+/// `TORORI_ENHANCE_WEIGHTS` wins; the config file's
+/// `enhance_weights` is the fallback.
+pub fn enhance_weights() -> TororiResult<Option<String>> {
+    if let Some(value) = std::env::var_os("TORORI_ENHANCE_WEIGHTS") {
+        let value = value.to_string_lossy().into_owned();
+        if !value.is_empty() {
+            return Ok(Some(value));
+        }
+    }
+    Ok(load()?.enhance_weights.clone())
 }
 
 #[cfg(test)]

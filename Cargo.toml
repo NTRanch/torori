@@ -13,6 +13,7 @@ resolver = "3"
 
 [dependencies]
 torori-derive = { path = "crates/torori-derive", version = "0.1.0" }
+torori-enhance = { path = "crates/torori-enhance", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.9"
