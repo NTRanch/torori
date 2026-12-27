@@ -1,22 +1,31 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.NTRanch/torori",
-  "title": "Torori",
-  "description": "NTRanch sound MCP: catalogue, library lane, pair validation, cue bundles, voice and DSP SFX lanes.",
-  "version": "1.0.2",
-  "websiteUrl": "https://github.com/NTRanch/torori",
-  "repository": {
-    "url": "https://github.com/NTRanch/torori",
-    "source": "github"
-  },
-  "packages": [
-    {
-      "registryType": "cargo",
-      "identifier": "torori",
-      "version": "1.0.2",
-      "transport": {
-        "type": "stdio"
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "io.github.NTRanch/torori/generated-from": {
+        "date": "2026-12-27",
+        "generator": "gunsmith 0.16.0",
+        "sourceCommit": "ee0a860"
       }
     }
-  ]
+  },
+  "description": "NTRanch sound MCP: catalogue, library lane, pair validation, cue bundles, voice and DSP SFX lanes.",
+  "name": "io.github.NTRanch/torori",
+  "packages": [
+    {
+      "identifier": "torori",
+      "registryType": "cargo",
+      "transport": {
+        "type": "stdio"
+      },
+      "version": "1.0.2"
+    }
+  ],
+  "repository": {
+    "source": "github",
+    "url": "https://github.com/NTRanch/torori"
+  },
+  "title": "Torori",
+  "version": "1.0.2",
+  "websiteUrl": "https://github.com/NTRanch/torori"
 }
