@@ -22,11 +22,14 @@ See `src/server.rs` `tool_specs()` — each tool carries its
 - Tools: **19 shipped / 25 cap**. The binding constraint is
   the payload budget, not the count: any new tool must budget
   its description + schema against the cap before shipping.
-- `tools/list` payload: **2,454 tokens** vs the 2,500 cap —
+- `tools/list` payload: ~~**2,454 tokens** vs the 2,500 cap —
   wire-compact result object, Qwen2.5-Coder BPE (HF
   transformers, primo). First measurement was 2,604 (over);
   descriptions were compressed with contract facts kept, then
-  re-measured. Margin: 46 tokens.
+  re-measured. Margin: 46 tokens.~~ **SUPERSEDED 2026-12-27**
+  — the figure is not on the estate standard basis and does
+  not hold under it; the corrected figures of record are in
+  "Correction of record (2026-12-27)" below.
 - Co-load: torori (19) + neemu (20 per its SPEC) = 39 inside
   the ~40-tool session ceiling — one spare. Relief valve:
   trigger-scoped loading by role group (server, catalogue,
@@ -73,6 +76,12 @@ See `src/server.rs` `tool_specs()` — each tool carries its
   2026-12-25 ruling (MCP surface in this resumption); the
   budget line is flagged here for the Owner's verdict rather
   than silently folded.
+- Correction pointer (2026-12-27): the verdict this addendum
+  flagged is settled in "Correction of record (2026-12-27)"
+  below. This addendum's figures (3,654 / 3,914) stand as
+  exact measurements on their stated Qwen-BPE basis; the
+  figures of record for the surface's size are the
+  standard-basis figures there.
 - Timeout: `torori_enhance` carries 300 s from birth (comp
   assemble precedent). Declared vs detected access: WRITE
   (readOnly/destructive/idempotent all false), asserted at the
@@ -84,3 +93,57 @@ See `src/server.rs` `tool_specs()` — each tool carries its
   with the run1 weights pinned in the result (weights file
   sha256
   8bbebba287a1e7361c5bf7dfcdb506a83bab5d3ad6c414b078356e98296a47ad).
+
+## Correction of record (2026-12-27)
+
+Owner ruling 2026-12-27: this record is restated on the
+estate standard basis. Recount of record 2026-12-27:
+torori 1.0.0 (`bda4028`, the release the T6 claim describes)
+and main (`ee0a860`) rebuilt and probed live on primo; every
+figure below reproduced exactly from the served payloads.
+
+**The standard basis, stated in full.** An EFLO figure in
+this file is: the bare `tools` array of the served
+`tools/list` result, serialised with Python
+`json.dumps(tools)` (default separators), tokenised with
+cl100k_base (tiktoken) — the Tiger Style MCP Rule 1 /
+conformance-loop method. Any figure quoted on another basis
+must name that basis beside the figure.
+
+**Figures of record (standard basis).**
+
+| Surface | Tools | Bytes | cl100k_base |
+|---|---|---|---|
+| 1.0.0 full (the release the T6 claim describes) | 19 | 10,513 | 2,911 |
+| main default (core profile, bare launch) | 5 | 4,386 | 1,256 |
+| main 19-tool subset (= /opt 1.0.2 full profile) | 19 | 16,703 | 4,725 |
+| main full (`--profile full`) | 20 | 17,863 | 5,034 |
+
+**What this does to the budget.** The 2,500-token cap binds
+the default served surface. On the standard basis, the
+1.0.0 surface the T6 roll-up certified at 2,454 was in fact
+**2,911 — over the cap**. The conformance loop flagged
+exactly this on 2026-11-04 (HANDSHAKE-2026-11-04: the
+then-installed 1.0.0 build measured 10,513 B / 2,911, "not
+the 2,454 the manifest note records"). Today's default
+surface (5-tool core profile) measures 1,256 — under the
+cap; the full surface sits behind the explicit
+`--profile full` opt-in at 5,034.
+
+**Superseded figures, kept for the history.** The T6 figure
+2,454 is exact arithmetic on a different basis: Qwen BPE
+(Qwen2.5-Coder, HF transformers) over
+`json.dumps(result, separators=(",", ":"),
+ensure_ascii=True)` of the full `tools/list` *result
+object* (era envelope fields + `tools`), 9,951 B. It was
+never a cl100k_base count; the "tools/list 2,454
+cl100k_base <= 2,500" line in the conformance record
+(SERVERS.md) was a mislabel and is corrected under the
+same ruling. The enhance addendum's 3,654 / 3,914 are
+likewise exact on their stated basis (Qwen BPE over the
+compact non-ASCII serialisation of the bare tools array) —
+sound measurements, not the standard basis. Most of the
+1.0.0 → 1.0.2 growth is real payload, not counting error:
++6,190 B of outputSchema and annotation mass, while the
+name+description+inputSchema portion (7,833 B compact) is
+byte-identical between the two surfaces.
