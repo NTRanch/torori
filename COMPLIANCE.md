@@ -55,8 +55,14 @@ generate 900 s); a timeout returns an `isError` result with
 code `timeout` — never a protocol error, never a hang. Domain
 failures return as `isError` results carrying the typed
 refusal payload; unknown tools are protocol errors (`-32602`).
-`tools/list` measures 2,454 tokens against the 2,500 cap
-(real tokenizer; `EFLO.md`).
+`tools/list` measures ~~2,454 tokens against the 2,500 cap
+(real tokenizer; `EFLO.md`)~~. **SUPERSEDED 2026-12-27**
+-- 2,454 was a Qwen-BPE count over the re-serialised
+`tools/list` result object, never a cl100k_base count.
+On the estate standard basis (`EFLO.md`, "Correction of
+record (2026-12-27)"): the 1.0.0 surface measures 2,911
+-- over the 2,500 cap; the current default surface
+measures 1,256 and the full profile 5,034.
 
 ## Safety posture — decide() in server code
 
