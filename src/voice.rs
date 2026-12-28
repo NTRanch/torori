@@ -106,6 +106,14 @@ struct DriverResult {
     weights_sha256: String,
     sample_rate: u32,
     takes: Vec<DriverTake>,
+    /// GAP-TS cure (VTuber grill item 4): optional word-level
+    /// timestamps from the driver. Serde-default None — driver
+    /// outputs without the field (everything the current
+    /// Qwen3-TTS driver emits) still parse; when a future driver
+    /// supplies them they feed the
+    /// torori_lipsync_timeline tool as engine timing. Absence is never faked.
+    #[serde(default)]
+    word_times: Option<Vec<crate::lipsync::WordTime>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -214,6 +222,11 @@ pub fn generate(paths: &Paths, voices: &VoiceRegistry, args: &Value) -> TororiRe
     let result: DriverResult = serde_json::from_str(&result_text).map_err(|e| {
         TororiError::new("driver_contract", format!("driver result unparsable: {e}"))
     })?;
+    // GAP-TS: a driver that reports word_times has them carried
+    // on the parsed contract (they surface to callers through
+    // torori_lipsync_timeline as engine timing); the current
+    // Qwen3-TTS driver reports none, and none are synthesized here.
+    let _word_times = &result.word_times;
     if !crate::manifest::is_sha256_hex(&result.weights_sha256) {
         return Err(TororiError::new(
             "driver_contract",

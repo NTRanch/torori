@@ -301,7 +301,7 @@ fn apps_session_negotiates_fetches_and_falls_back() {
 
     let frame = a.rpc("tools/list", json!({"_meta": meta(ui_caps.clone())}));
     let tools = frame["result"]["tools"].as_array().expect("tools array");
-    assert_eq!(tools.len(), 20, "the full surface is unchanged");
+    assert_eq!(tools.len(), 21, "the full surface is unchanged");
     let stats_tool = tools
         .iter()
         .find(|t| t["name"] == "torori_catalogue_stats")

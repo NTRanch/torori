@@ -138,13 +138,13 @@ fn legacy_initialize_is_refused_and_the_server_stays_up() {
 #[test]
 fn every_tool_is_annotated_with_a_properties_schema() {
     // The full surface (D-934): the default launch now serves
-    // the core profile only, so the 20-tool annotation sweep
+    // the core profile only, so the 21-tool annotation sweep
     // launches the explicit full profile.
     let mut s = spawn_with(&["--profile", "full"], &[]);
     let list = s.request(1, "tools/list", json!({}));
     let tools = list["result"]["tools"].as_array().unwrap();
-    // All stages: 1 + 4 + 4 + 5 + 3 + 2 + 1 = 20 tools.
-    assert_eq!(tools.len(), 20, "tools: {tools:?}");
+    // All stages: 1 + 4 + 4 + 5 + 4 + 2 + 1 = 21 tools.
+    assert_eq!(tools.len(), 21, "tools: {tools:?}");
     for tool in tools {
         assert_eq!(tool["outputSchema"]["type"], "object", "tool: {tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "tool: {tool}");
@@ -462,7 +462,7 @@ fn profile_argument_and_env_select_packs_with_argument_winning() {
 
     let mut s = spawn_with(&[], &[("TORORI_TOOL_PROFILE", "voice")]);
     let list = s.request(1, "tools/list", json!({}));
-    assert_eq!(tool_names(&list).len(), 8, "voice list: {list}");
+    assert_eq!(tool_names(&list).len(), 9, "voice list: {list}");
     let status = s.call(2, "torori_status", json!({}));
     assert_eq!(Session::payload(&status)["tool_profile"], "core+voice");
 

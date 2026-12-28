@@ -87,7 +87,7 @@ fn spec(
 /// enhance lane): 1,680 chars total, first line 213 chars. The
 /// doc is the drafting record; this string is the entered text,
 /// verbatim.
-pub const INSTRUCTIONS: &str = "Start with torori_status, then search before you act: torori_catalogue_search / torori_library_search / torori_voice_list first — never fetch, ingest, generate, or render for something the catalogue already holds.\nTorori is the NTRanch sound MCP (full profile, 20 tools): the sound catalogue, the OpenNSFW library lane, cue bundles and TriggerPair validation, the VoiceIdentity registry, deterministic DSP SFX, Route C composition assembly, and the torori-enhance speech-enhancement pass (torori_enhance). It returns file refs and QC metrics only — nothing is ever played (the silence rule); the Owner's ear is the only admission gate.\nFetch only CLEARED library rows with torori_library_fetch (one file, attribution appended in the same call). UNDETERMINED is never rounded up to CLEARED, and NOT CLEARED always refuses — do not route around a licence refusal.\nValidate before you ingest: torori_bundle_validate before torori_bundle_ingest, torori_pair_validate before shipping a pair. Unvalidated bundles are invisible to generation tools.\nLeave GENERATED only with an ear_verdict {verdict, admitted_by}; generated voice takes stay UNGRADED until the Owner's ear admits them. Provenance class is never overwritten.\nIf the task is not about sounds, voices, cues, or this catalogue, do not call torori at all.\nRead every refusal by its code in the {\"error\":{\"code\",\"message\"}} payload and stop: a refusal is the gate working, not an error to retry around. A timeout arrives the same way with code \"timeout\".\nUse slugs, (pack, file) pairs, bundle ids, and asset_ids exactly as search/list tools return them. If one does not resolve, search again; never invent or approximate an id.";
+pub const INSTRUCTIONS: &str = "Start with torori_status, then search before you act: torori_catalogue_search / torori_library_search / torori_voice_list first — never fetch, ingest, generate, or render for something the catalogue already holds.\nTorori is the NTRanch sound MCP (full profile, 21 tools): the sound catalogue, the OpenNSFW library lane, cue bundles and TriggerPair validation, the VoiceIdentity registry, deterministic DSP SFX, Route C composition assembly, and the torori-enhance speech-enhancement pass (torori_enhance). It returns file refs and QC metrics only — nothing is ever played (the silence rule); the Owner's ear is the only admission gate.\nFetch only CLEARED library rows with torori_library_fetch (one file, attribution appended in the same call). UNDETERMINED is never rounded up to CLEARED, and NOT CLEARED always refuses — do not route around a licence refusal.\nValidate before you ingest: torori_bundle_validate before torori_bundle_ingest, torori_pair_validate before shipping a pair. Unvalidated bundles are invisible to generation tools.\nLeave GENERATED only with an ear_verdict {verdict, admitted_by}; generated voice takes stay UNGRADED until the Owner's ear admits them. Provenance class is never overwritten.\nIf the task is not about sounds, voices, cues, or this catalogue, do not call torori at all.\nRead every refusal by its code in the {\"error\":{\"code\",\"message\"}} payload and stop: a refusal is the gate working, not an error to retry around. A timeout arrives the same way with code \"timeout\".\nUse slugs, (pack, file) pairs, bundle ids, and asset_ids exactly as search/list tools return them. If one does not resolve, search again; never invent or approximate an id.";
 
 /// The paginated envelope every list/search handler returns
 /// (`crate::util::Page::apply`): pinned from that one site.
@@ -186,6 +186,11 @@ fn output_schema(name: &str) -> Value {
             "gate": {"type": "object"}, "qc": {"type": "object"},
             "note": {"type": "string"}
         }, "required": ["asset_id", "file", "sha256", "gate", "qc"]}),
+        "torori_lipsync_timeline" => json!({"type": "object", "properties": {
+            "format": {"type": "string"}, "timing_source": {"type": "string"},
+            "events": {"type": "array", "items": {"type": "object"}},
+            "word_totals": {"type": "array", "items": {"type": "number"}}
+        }, "required": ["format", "timing_source", "events", "word_totals"]}),
         "torori_enhance" => json!({"type": "object", "properties": {
             "input": {"type": "string"}, "output": {"type": "string"},
             "weights": {"type": "string"}, "weights_sha256": {"type": "string"},
@@ -363,6 +368,18 @@ enum ToolContract {
                 "asset_id": {"type": "string"}
             }, "required": ["asset_id"]}))]
     VoiceQc,
+    #[doc = "Convert text to a viseme-track/1 parameter track (TalkingHead LipsyncEn port: NRL 7948 letter-to-sound rules to the 15 Oculus viseme codes, relative timeline scaled onto real word timing). Timing is explicit: word_times (engine) or total_duration_ms (estimated allocation); untimed text refuses by name (GAP-TS: the Qwen3-TTS driver reports no word timestamps). Language 'en' only; other codes refuse by name."]
+    #[tool(name = "torori_lipsync_timeline", group = "voice", timeout = 10, annotations = READ,
+        schema = json!({"type": "object", "properties": {
+                "text": {"type": "string"},
+                "language": {"type": "string"},
+                "word_times": {"type": "array", "items": {"type": "object", "properties": {
+                    "word": {"type": "string"}, "start_ms": {"type": "number"},
+                    "duration_ms": {"type": "number"}
+                }, "required": ["word", "start_ms", "duration_ms"]}},
+                "total_duration_ms": {"type": "number"}
+            }, "required": ["text"]}))]
+    LipsyncTimeline,
     // ── Enhance group ─────────────────────────────────────
     #[doc = "Enhance one 48 kHz WAV with the torori-enhance model — the CLI enhance verb's operation on the deterministic CPU path, byte-identical through either face. Files + hashes only. Weights resolve: argument, else TORORI_ENHANCE_WEIGHTS, else torori.toml enhance_weights; unconfigured refuses. The result pins the weights sha256 beside the input/output hashes for delivery manifests."]
     #[tool(name = "torori_enhance", group = "enhance", timeout = 300, annotations = WRITE,
@@ -469,6 +486,7 @@ pub fn dispatch(state: &mut TororiState, name: &str, args: &Value) -> Result<Val
         "torori_voice_list" => state.voices.list(args),
         "torori_voice_generate" => crate::voice::generate(&state.paths, &state.voices, args),
         "torori_voice_qc" => crate::voice::voice_qc(&state.paths, args),
+        "torori_lipsync_timeline" => crate::lipsync::lipsync_timeline(args),
         "torori_sfx_render" => crate::sfx::render(&state.paths, args),
         "torori_comp_assemble" => crate::comp::assemble(&state.paths, &state.library, args),
         "torori_enhance" => crate::enhance::enhance(args),
@@ -670,7 +688,7 @@ mod tests {
     #[test]
     fn validation_full_serves_the_registry_identically() {
         let registry: Vec<&str> = tool_specs().iter().map(|s| s.name).collect();
-        assert_eq!(registry.len(), 20);
+        assert_eq!(registry.len(), 21);
         assert_eq!(served_names(&ToolProfile::full()), registry);
     }
 
@@ -682,7 +700,7 @@ mod tests {
             ("enhance", 6),
             ("library", 9),
             ("sfx", 6),
-            ("voice", 8),
+            ("voice", 9),
         ];
         for (pack, total) in cases {
             let profile = ToolProfile::parse(pack).unwrap();

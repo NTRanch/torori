@@ -26,6 +26,7 @@ pub mod error;
 pub mod fileconfig;
 pub mod guard;
 pub mod library;
+pub mod lipsync;
 pub mod manifest;
 pub mod pairs;
 pub mod profile;
