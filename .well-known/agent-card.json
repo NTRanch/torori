@@ -5,9 +5,9 @@
         "description": "This agent's interface is MCP over stdio, not A2A. The card is a capability manifest and discovery record, not an A2A endpoint declaration; no A2A endpoint exists for this agent. The params carry the invocation facts a client config generator needs to wire this server from the card alone.",
         "params": {
           "generatedFrom": {
-            "date": "2026-12-27",
+            "date": "2026-12-28",
             "generator": "gunsmith 0.16.0",
-            "sourceCommit": "ee0a860"
+            "sourceCommit": "eabc2c8"
           },
           "implementation": "rmcp",
           "interface": "mcp",
@@ -35,6 +35,7 @@
             "torori_library_ingest",
             "torori_library_manifest",
             "torori_library_search",
+            "torori_lipsync_timeline",
             "torori_pair_list",
             "torori_pair_validate",
             "torori_sfx_render",
@@ -131,6 +132,14 @@
     },
     {
       "description": "torori_enhance: Enhance one 48 kHz WAV with the torori-enhance model — the CLI enhance verb's operation on the deterministic CPU path, byte-identical through either face (torori_enhance).",
+      "id": "torori-surface",
+      "name": "torori surface",
+      "tags": [
+        "mcp"
+      ]
+    },
+    {
+      "description": "torori_lipsync_timeline: Convert text to a viseme-track/1 parameter track (TalkingHead LipsyncEn port: NRL 7948 letter-to-sound rules to the 15 Oculus viseme codes, relative timeline scaled onto real word timing) (torori_lipsync_timeline).",
       "id": "torori-surface",
       "name": "torori surface",
       "tags": [
