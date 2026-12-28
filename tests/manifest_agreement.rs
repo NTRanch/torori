@@ -63,9 +63,10 @@ fn card_declares_no_a2a_endpoint_and_carries_invocation() {
         interfaces[0]["url"], invocation["command"],
         "interface url carries the invocation command under the binding"
     );
-    // The eight tool groups are the card's skills.
+    // The card's skills: one per tool group plus gunsmith's
+    // surface entries (11 on the fd2f787 card).
     let skills = card["skills"].as_array().expect("skills");
-    assert_eq!(skills.len(), 8, "one skill per tool group");
+    assert_eq!(skills.len(), 11, "card skills as generated");
     for skill in skills {
         for field in ["id", "name", "description", "tags"] {
             assert!(

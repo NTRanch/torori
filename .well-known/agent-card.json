@@ -7,7 +7,7 @@
           "generatedFrom": {
             "date": "2026-12-28",
             "generator": "gunsmith 0.16.0",
-            "sourceCommit": "eabc2c8"
+            "sourceCommit": "fd2f787"
           },
           "implementation": "rmcp",
           "interface": "mcp",
@@ -40,6 +40,10 @@
             "torori_pair_validate",
             "torori_sfx_render",
             "torori_status",
+            "torori_vc_convert",
+            "torori_vc_list_voices",
+            "torori_vc_register_voice",
+            "torori_vc_status",
             "torori_voice_generate",
             "torori_voice_list",
             "torori_voice_qc"
@@ -139,7 +143,15 @@
       ]
     },
     {
-      "description": "torori_lipsync_timeline: Convert text to a viseme-track/1 parameter track (TalkingHead LipsyncEn port: NRL 7948 letter-to-sound rules to the 15 Oculus viseme codes, relative timeline scaled onto real word timing) (torori_lipsync_timeline).",
+      "description": "torori_lipsync_timeline: Convert text to a viseme-track/1 parameter track (torori_lipsync_timeline).",
+      "id": "torori-surface",
+      "name": "torori surface",
+      "tags": [
+        "mcp"
+      ]
+    },
+    {
+      "description": "torori_vc_convert: Convert one WAV into a registered voice's feature space: 0; torori_vc_list_voices: Registered VC target voices: identity, consent basis + attestation, index artefact pin and frame count; torori_vc_register_voice: Register a target voice for the VC lane; torori_vc_status: VC lane posture: driver + converted-artefact configuration, the four pinned artefacts with presence/pin state, registered voice count, and the streaming constants (torori_vc_convert, torori_vc_list_voices, torori_vc_register_voice, torori_vc_status).",
       "id": "torori-surface",
       "name": "torori surface",
       "tags": [
@@ -154,5 +166,5 @@
       "url": "/opt/torori/bin/torori"
     }
   ],
-  "version": "1.0.2"
+  "version": "1.1.0"
 }
