@@ -30,6 +30,10 @@ pub struct FileConfig {
     /// torori-enhance weights directory; mirrors
     /// `TORORI_ENHANCE_WEIGHTS`.
     pub enhance_weights: Option<String>,
+    /// VC driver command prefix; mirrors `TORORI_VC_DRIVER`.
+    pub vc_driver: Option<String>,
+    /// VC converted-artefact directory; mirrors `TORORI_VC_MODELS`.
+    pub vc_models: Option<String>,
 }
 
 /// The default config path for the given homes (pure, for tests):
@@ -70,7 +74,10 @@ pub fn load() -> TororiResult<&'static FileConfig> {
             parse(&text)
         })
         .as_ref()
-        .map_err(|e| TororiError { code: e.code, message: e.message.clone() })
+        .map_err(|e| TororiError {
+            code: e.code,
+            message: e.message.clone(),
+        })
 }
 
 /// The resolved Qwen driver command: `TORORI_QWEN_DRIVER` wins;
@@ -80,6 +87,25 @@ pub fn qwen_driver() -> TororiResult<Option<String>> {
         return Ok(Some(value.to_string_lossy().into_owned()));
     }
     Ok(load()?.qwen_driver.clone())
+}
+
+/// The resolved VC driver command prefix: `TORORI_VC_DRIVER`
+/// wins; the config file's `vc_driver` is the fallthrough.
+pub fn vc_driver() -> TororiResult<Option<String>> {
+    if let Some(value) = std::env::var_os("TORORI_VC_DRIVER") {
+        return Ok(Some(value.to_string_lossy().into_owned()));
+    }
+    Ok(load()?.vc_driver.clone())
+}
+
+/// The resolved VC converted-artefact directory:
+/// `TORORI_VC_MODELS` wins; the config file's `vc_models` is
+/// the fallthrough.
+pub fn vc_models() -> TororiResult<Option<String>> {
+    if let Some(value) = std::env::var_os("TORORI_VC_MODELS") {
+        return Ok(Some(value.to_string_lossy().into_owned()));
+    }
+    Ok(load()?.vc_models.clone())
 }
 
 /// The resolved torori-enhance weights directory:

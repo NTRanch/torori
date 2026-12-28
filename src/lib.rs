@@ -35,6 +35,7 @@ pub mod server;
 pub mod sfx;
 pub mod state;
 pub mod util;
+pub mod vc;
 pub mod voice;
 pub mod voice_record;
 
@@ -100,6 +101,7 @@ impl TororiState {
                 "dsp_sfx": "available",
                 "route_c_comp": "available",
                 "speech_enhance": enhance::lane_state(),
+                "vc": crate::vc::lane_state(&self.paths),
             },
             "silence_rule": "enforced: no playback path exists in this codebase; outputs are files + metrics only",
         })

@@ -138,13 +138,16 @@ fn legacy_initialize_is_refused_and_the_server_stays_up() {
 #[test]
 fn every_tool_is_annotated_with_a_properties_schema() {
     // The full surface (D-934): the default launch now serves
-    // the core profile only, so the 21-tool annotation sweep
+
+    // the core profile only, so the 25-tool annotation sweep
+
     // launches the explicit full profile.
     let mut s = spawn_with(&["--profile", "full"], &[]);
     let list = s.request(1, "tools/list", json!({}));
     let tools = list["result"]["tools"].as_array().unwrap();
-    // All stages: 1 + 4 + 4 + 5 + 4 + 2 + 1 = 21 tools.
-    assert_eq!(tools.len(), 21, "tools: {tools:?}");
+    // All stages: 1 + 4 + 4 + 5 + 4 + 2 + 1 + 4 (vc) = 25 tools.
+    assert_eq!(tools.len(), 25, "tools: {tools:?}");
+
     for tool in tools {
         assert_eq!(tool["outputSchema"]["type"], "object", "tool: {tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "tool: {tool}");
@@ -221,7 +224,7 @@ fn discover_carries_the_server_instructions() {
     let instructions = resp["result"]["instructions"]
         .as_str()
         .unwrap_or_else(|| panic!("no instructions in discover: {resp}"));
-    assert_eq!(instructions.chars().count(), 1680, "instructions: {resp}");
+    assert_eq!(instructions.chars().count(), 1870, "instructions: {resp}");
     assert!(
         instructions.starts_with("Start with torori_status"),
         "instructions: {resp}"
@@ -311,8 +314,18 @@ fn stdin_eof_after_slow_comp_call_still_delivers_the_response() {
     )
     .unwrap();
 
+    // --profile full: the default launch serves the core profile
+    // only (D-934), which does not serve torori_comp_assemble;
+    // the F11 mechanism under test needs the comp tool served.
     let mut child = Command::new(env!("CARGO_BIN_EXE_torori"))
-        .args(["--data", &data, "--root", root.to_str().unwrap()])
+        .args([
+            "--data",
+            &data,
+            "--root",
+            root.to_str().unwrap(),
+            "--profile",
+            "full",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -511,7 +524,7 @@ fn unknown_pack_launch_fails_closed() {
     assert!(stderr.contains("configuration_invalid"), "stderr: {stderr}");
     assert!(stderr.contains("unknown pack 'voic'"), "stderr: {stderr}");
     assert!(
-        stderr.contains("valid: core, full, bundles, comp, enhance, library, sfx, voice"),
+        stderr.contains("valid: core, full, bundles, comp, enhance, library, sfx, vc, voice"),
         "stderr: {stderr}"
     );
     let _ = std::fs::remove_dir_all(&root);

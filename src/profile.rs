@@ -96,6 +96,10 @@ const PACKS: &[Pack] = &[
         groups: &["sfx"],
     },
     Pack {
+        name: "vc",
+        groups: &["vc"],
+    },
+    Pack {
         name: "voice",
         groups: &["voice"],
     },

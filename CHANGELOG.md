@@ -1,5 +1,17 @@
 # Changelog — torori
 
+## 1.1.0 — 2026-12-28
+
+- VC lane (VTuber grill item 6): the RVC-line voice-changer
+  streaming node — `torori_vc_status`, `torori_vc_register_voice`,
+  `torori_vc_list_voices`, `torori_vc_convert` (new `vc` profile
+  pack; the full profile now serves 24 tools). Chunk/context/SOLA
+  streaming core, retrieval blend + protect, and F0 conditioning
+  in Rust; the Python driver (`tools/vc_driver.py`) runs only the
+  estate-converted, sha256-pinned HuBERT + RMVPE ONNX graphs.
+  Voice registration requires a consent basis + attestation and
+  pins the feature-index artefact.
+
 ## Unreleased — 2026-12-11
 
 - Fleet shape cure (2026-12-11): canonical Apache-2.0 LICENSE (holder: Nice Thoughts Ranch); agent-card invocation now names the /opt install path of record; identity stamps restamped to the landing commit.

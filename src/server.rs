@@ -84,10 +84,11 @@ fn spec(
 
 /// Server instructions (capability doc §1, wired 2026-12-11;
 /// tool count and capability list updated 2026-12-26 for the
-/// enhance lane): 1,680 chars total, first line 213 chars. The
+/// enhance lane): 1,870 chars total, first line 213 chars. The
 /// doc is the drafting record; this string is the entered text,
 /// verbatim.
-pub const INSTRUCTIONS: &str = "Start with torori_status, then search before you act: torori_catalogue_search / torori_library_search / torori_voice_list first — never fetch, ingest, generate, or render for something the catalogue already holds.\nTorori is the NTRanch sound MCP (full profile, 21 tools): the sound catalogue, the OpenNSFW library lane, cue bundles and TriggerPair validation, the VoiceIdentity registry, deterministic DSP SFX, Route C composition assembly, and the torori-enhance speech-enhancement pass (torori_enhance). It returns file refs and QC metrics only — nothing is ever played (the silence rule); the Owner's ear is the only admission gate.\nFetch only CLEARED library rows with torori_library_fetch (one file, attribution appended in the same call). UNDETERMINED is never rounded up to CLEARED, and NOT CLEARED always refuses — do not route around a licence refusal.\nValidate before you ingest: torori_bundle_validate before torori_bundle_ingest, torori_pair_validate before shipping a pair. Unvalidated bundles are invisible to generation tools.\nLeave GENERATED only with an ear_verdict {verdict, admitted_by}; generated voice takes stay UNGRADED until the Owner's ear admits them. Provenance class is never overwritten.\nIf the task is not about sounds, voices, cues, or this catalogue, do not call torori at all.\nRead every refusal by its code in the {\"error\":{\"code\",\"message\"}} payload and stop: a refusal is the gate working, not an error to retry around. A timeout arrives the same way with code \"timeout\".\nUse slugs, (pack, file) pairs, bundle ids, and asset_ids exactly as search/list tools return them. If one does not resolve, search again; never invent or approximate an id.";
+
+pub const INSTRUCTIONS: &str = "Start with torori_status, then search before you act: torori_catalogue_search / torori_library_search / torori_voice_list first — never fetch, ingest, generate, or render for something the catalogue already holds.\nTorori is the NTRanch sound MCP (full profile, 25 tools): the sound catalogue, the OpenNSFW library lane, cue bundles and TriggerPair validation, the VoiceIdentity registry, deterministic DSP SFX, Route C composition assembly, and the torori-enhance speech-enhancement pass (torori_enhance), and the VC voice-changer lane (torori_vc_convert: streaming conversion over pinned converted artefacts; target voices register only with a recorded consent basis, torori_vc_register_voice). It returns file refs and QC metrics only — nothing is ever played (the silence rule); the Owner's ear is the only admission gate.\nFetch only CLEARED library rows with torori_library_fetch (one file, attribution appended in the same call). UNDETERMINED is never rounded up to CLEARED, and NOT CLEARED always refuses — do not route around a licence refusal.\nValidate before you ingest: torori_bundle_validate before torori_bundle_ingest, torori_pair_validate before shipping a pair. Unvalidated bundles are invisible to generation tools.\nLeave GENERATED only with an ear_verdict {verdict, admitted_by}; generated voice takes stay UNGRADED until the Owner's ear admits them. Provenance class is never overwritten.\nIf the task is not about sounds, voices, cues, or this catalogue, do not call torori at all.\nRead every refusal by its code in the {\"error\":{\"code\",\"message\"}} payload and stop: a refusal is the gate working, not an error to retry around. A timeout arrives the same way with code \"timeout\".\nUse slugs, (pack, file) pairs, bundle ids, and asset_ids exactly as search/list tools return them. If one does not resolve, search again; never invent or approximate an id.";
 
 /// The paginated envelope every list/search handler returns
 /// (`crate::util::Page::apply`): pinned from that one site.
@@ -197,6 +198,27 @@ fn output_schema(name: &str) -> Value {
             "input_sha256": {"type": "string"}, "output_sha256": {"type": "string"},
             "samples": {"type": "integer"}, "sample_rate": {"type": "integer"}
         }, "required": ["input", "output", "weights", "weights_sha256", "input_sha256", "output_sha256", "samples", "sample_rate"]}),
+        "torori_vc_status" => json!({"type": "object", "properties": {
+            "driver_configured": {"type": "boolean"}, "driver": {},
+            "models_dir": {}, "artefacts": {"type": "array", "items": {"type": "object"}},
+            "voices_registered": {"type": "integer"}, "sample_rate": {"type": "integer"},
+            "chunk_samples": {"type": "integer"}, "context_samples": {"type": "integer"},
+            "feature_dim": {"type": "integer"}, "retrieval_k": {"type": "integer"}
+        }, "required": ["driver_configured", "artefacts", "voices_registered"]}),
+        "torori_vc_register_voice" => json!({"type": "object", "properties": {
+            "voice_ref": {"type": "string"}, "consent_basis": {"type": "string"},
+            "attestation": {"type": "string"}, "index_file": {"type": "string"},
+            "index_sha256": {"type": "string"}, "index_frames": {"type": "integer"}
+        }, "required": ["voice_ref", "consent_basis", "index_sha256", "index_frames"]}),
+        "torori_vc_list_voices" => page_output_schema(),
+        "torori_vc_convert" => json!({"type": "object", "properties": {
+            "asset_id": {"type": "string"}, "dir": {"type": "string"},
+            "features_file": {"type": "string"}, "features_sha256": {"type": "string"},
+            "f0_file": {"type": "string"}, "feature_frames": {"type": "integer"},
+            "f0_frames": {"type": "integer"}, "voiced_fraction": {"type": "number"},
+            "f0_median_hz": {"type": "number"}, "semitones": {"type": "number"},
+            "index_ratio": {"type": "number"}, "protect": {"type": "number"}
+        }, "required": ["asset_id", "features_sha256", "feature_frames", "f0_frames"]}),
         _ => json!({"type": "object"}),
     }
 }
@@ -389,6 +411,36 @@ enum ToolContract {
                 "weights": {"type": "string"}
             }, "required": ["input", "output"]}))]
     Enhance,
+    // ── VC group ──────────────────────────────────────────
+    #[doc = "VC lane posture: driver + converted-artefact configuration, the four pinned artefacts with presence/pin state, registered voice count, and the streaming constants. The lane loads only the pinned converted ONNX graphs; the quarantined originals are never a fallback."]
+    #[tool(name = "torori_vc_status", group = "vc", timeout = 30, annotations = READ,
+        schema = json!({"type": "object", "properties": {}}))]
+    VcStatus,
+    #[doc = "Register a target voice for the VC lane. consent_basis (own_voice | consented_third_party | synthetic) and a written attestation are REQUIRED — no basis, no registration. The feature-index artefact (float32 frames of 768 dims, e.g. produced by tools/vc_driver.py tooling over reference audio) is sha256-pinned at registration and re-verified on every conversion."]
+    #[tool(name = "torori_vc_register_voice", group = "vc", timeout = 60, annotations = WRITE,
+        schema = json!({"type": "object", "properties": {
+                "voice_ref": {"type": "string"},
+                "consent_basis": {"type": "string", "enum": ["own_voice", "consented_third_party", "synthetic"]},
+                "attestation": {"type": "string"},
+                "index_file": {"type": "string"}
+            }, "required": ["voice_ref", "consent_basis", "attestation", "index_file"]}))]
+    VcRegisterVoice,
+    #[doc = "Registered VC target voices: identity, consent basis + attestation, index artefact pin and frame count. Bounded, paginated."]
+    #[tool(name = "torori_vc_list_voices", group = "vc", timeout = 30, annotations = READ,
+        schema = json!({"type": "object", "properties": {
+                "offset": page_props()["offset"], "limit": page_props()["limit"]
+            }}))]
+    VcListVoices,
+    #[doc = "Convert one WAV into a registered voice's feature space: 0.08 s chunks with 0.40 s context, HuBERT content + RMVPE pitch via the pinned converted graphs, k=8 retrieval blend with protect on unvoiced frames, semitone F0 shift. Output is the vocoder-ready stream (features.f32 + f0.json) with a conversion record — synthesis from a voice model is a separate future intake, not this tool."]
+    #[tool(name = "torori_vc_convert", group = "vc", timeout = 900, annotations = WRITE,
+        schema = json!({"type": "object", "properties": {
+                "input_wav": {"type": "string"},
+                "voice_ref": {"type": "string"},
+                "semitones": {"type": "number", "minimum": -24, "maximum": 24},
+                "index_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+                "protect": {"type": "number", "minimum": 0, "maximum": 1}
+            }, "required": ["input_wav", "voice_ref"]}))]
+    VcConvert,
 }
 
 /// The specs one launch serves under `profile`: the complete
@@ -490,6 +542,10 @@ pub fn dispatch(state: &mut TororiState, name: &str, args: &Value) -> Result<Val
         "torori_sfx_render" => crate::sfx::render(&state.paths, args),
         "torori_comp_assemble" => crate::comp::assemble(&state.paths, &state.library, args),
         "torori_enhance" => crate::enhance::enhance(args),
+        "torori_vc_status" => crate::vc::status(state, args),
+        "torori_vc_register_voice" => crate::vc::register_voice(state, args),
+        "torori_vc_list_voices" => crate::vc::list_voices(state, args),
+        "torori_vc_convert" => crate::vc::convert(state, args),
         _ => Err(TororiError::new(
             "unknown_tool",
             format!("unknown tool: {name}"),
@@ -688,18 +744,21 @@ mod tests {
     #[test]
     fn validation_full_serves_the_registry_identically() {
         let registry: Vec<&str> = tool_specs().iter().map(|s| s.name).collect();
-        assert_eq!(registry.len(), 21);
+
+        assert_eq!(registry.len(), 25);
+
         assert_eq!(served_names(&ToolProfile::full()), registry);
     }
 
     #[test]
     fn validation_each_pack_adds_exactly_its_family() {
-        let cases: [(&str, usize); 6] = [
+        let cases: [(&str, usize); 7] = [
             ("bundles", 10),
             ("comp", 6),
             ("enhance", 6),
             ("library", 9),
             ("sfx", 6),
+            ("vc", 9),
             ("voice", 9),
         ];
         for (pack, total) in cases {
@@ -720,7 +779,7 @@ mod tests {
         // by at least one registered tool — the profile table
         // cannot silently drift from the surface.
         let registry_groups: BTreeSet<&str> = tool_specs().iter().map(|s| s.group).collect();
-        assert_eq!(registry_groups.len(), 9, "{registry_groups:?}");
+        assert_eq!(registry_groups.len(), 10, "{registry_groups:?}");
         for group in &registry_groups {
             let pack_homes = ToolProfile::pack_names()
                 .iter()

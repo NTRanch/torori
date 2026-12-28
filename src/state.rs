@@ -75,6 +75,18 @@ impl Paths {
         self.state_dir.join("assets")
     }
 
+    pub fn vc_dir(&self) -> PathBuf {
+        self.state_dir.join("vc")
+    }
+
+    pub fn vc_voices_path(&self) -> PathBuf {
+        self.vc_dir().join("voices.ron")
+    }
+
+    pub fn vc_conversions_path(&self) -> PathBuf {
+        self.vc_dir().join("conversions.ron")
+    }
+
     /// Create the writable state layout. Idempotent.
     pub fn ensure_state_dirs(&self) -> TororiResult<()> {
         for dir in [
@@ -83,6 +95,7 @@ impl Paths {
             self.bundles_store(),
             self.projects_dir(),
             self.assets_dir(),
+            self.vc_dir(),
         ] {
             std::fs::create_dir_all(&dir).map_err(|e| {
                 TororiError::new("io", format!("cannot create {}: {e}", dir.display()))
