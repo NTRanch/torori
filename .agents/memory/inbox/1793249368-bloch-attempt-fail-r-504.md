@@ -1,6 +1,5 @@
 ---
 origin_lane: general
-content_label: sfw
 evidence: default: general-origin
 ---
 # Attempt failed — R-504 README/COMPLIANCE currency against the landed 19-tool surface (G-T2): COMPLIANCE written current, deferred list carried into the 1.0.0 docs

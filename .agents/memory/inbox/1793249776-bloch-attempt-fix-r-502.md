@@ -1,6 +1,5 @@
 ---
 origin_lane: general
-content_label: sfw
 evidence: default: general-origin
 ---
 # Attempt fix — R-502 CHANGELOG records every user-facing change
