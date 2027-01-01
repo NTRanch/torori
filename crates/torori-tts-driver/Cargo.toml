@@ -1,0 +1,21 @@
+[package]
+name = "torori-tts-driver"
+version = "1.0.1"
+edition = "2024"
+license = "Apache-2.0"
+description = "Torori on-device TTS driver — Qwen3-TTS-12Hz-1.7B-VoiceDesign behind the voice lane's driver contract (see src/voice.rs), implemented over ONNX Runtime so the same binary runs on desktop Linux and Android (aarch64)."
+
+[features]
+default = ["ort-download"]
+# Host builds fetch the ONNX Runtime binary via ort-sys. Cross
+# builds (Android) disable this and link the runtime from
+# ORT_LIB_LOCATION instead (the onnxruntime-android AAR's
+# libonnxruntime.so, which the APK ships in jniLibs).
+ort-download = ["ort/download-binaries", "ort/tls-rustls"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ort = { version = "2.0.0-rc.11", default-features = false, features = ["std", "api-22"] }
+tokenizers = { version = "0.22", default-features = false, features = ["onig"] }

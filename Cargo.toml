@@ -17,7 +17,7 @@ rmcp = { version = "=3.8.0", default-features = false, features = ["server"] }
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
 
 [workspace]
-members = [".", "crates/torori-tui"]
+members = [".", "crates/torori-tui", "crates/torori-tts-driver"]
 resolver = "2"
 
 [profile.release]
