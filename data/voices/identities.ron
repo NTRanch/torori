@@ -1,0 +1,194 @@
+(
+    identities: [
+        (
+            identity_ref: "voice.alma",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/alma.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/alma/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.cordelia",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/cordelia.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/cordelia/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.kaisa",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/kaisa.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/kaisa/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.katya",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/katya.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/katya/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.lana",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/lana.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/lana/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.lux",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/lux.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/lux/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.manon",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/manon.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/manon/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.maren",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/maren.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/maren/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.piper",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/piper.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/piper/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.prima",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/prima.json",
+                seed_manifest_ref: "prima-voice-pack-20261113/audio/qwen/manifest.json",
+            ),
+            locked_reference: Some("prima-voice-pack-20261113/audio/qwen/prima-voice-C-1.wav#sha256=b7225f48c552e9c4c2f229a77f0b43ff36a07545cedcaaad31f77bd6e175074c"),
+            accent_profile_ref: None,
+            lock_state: EarAdmitted,
+        ),
+        (
+            identity_ref: "voice.sadie",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/sadie.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/sadie/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.sloane",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/sloane.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/sloane/audio/qwen/manifest.json",
+            ),
+            locked_reference: Some("girl-voices-20261126/locks/sloane/audio/qwen/sloane-voice-1.wav#sha256=96ea2b6d03a84e0cfdc647a63f2ac399af4b390bdadc133f1213c9c3ce68bc94"),
+            accent_profile_ref: None,
+            lock_state: Anchored,
+        ),
+        (
+            identity_ref: "voice.umbra",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/umbra.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/umbra/audio/qwen/manifest.json",
+            ),
+            locked_reference: Some("girl-voices-20261126/locks/umbra/audio/qwen/umbra-voice-1.wav#sha256=3925b81e6d128732d4113a449963a414479a4367af53a8c06a0c2ab2ef533bdb"),
+            accent_profile_ref: None,
+            lock_state: Anchored,
+        ),
+        (
+            identity_ref: "voice.valentina",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/valentina.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/valentina/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.vivienne",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/vivienne.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/vivienne/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.wrenna",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/wrenna.json",
+                seed_manifest_ref: "wrenna-voice-20261129/lock/manifest.json",
+            ),
+            locked_reference: Some("wrenna-voice-20261129/lock/wrenna-lock-v1.wav#sha256=9ee80717905596506842356ac731bab39c47d38f887616e0a4937f1fe6e9c7ef"),
+            accent_profile_ref: None,
+            lock_state: EarAdmitted,
+        ),
+        (
+            identity_ref: "voice.yui",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/yui.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/yui/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.yuna",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/yuna.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/yuna/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+        (
+            identity_ref: "voice.zuzana",
+            construction: VoiceDesign(
+                record_ref: "data/voices/records/zuzana.json",
+                seed_manifest_ref: "girl-voices-20261126/locks/zuzana/audio/qwen/manifest.json",
+            ),
+            locked_reference: None,
+            accent_profile_ref: None,
+            lock_state: Designed,
+        ),
+    ],
+)
